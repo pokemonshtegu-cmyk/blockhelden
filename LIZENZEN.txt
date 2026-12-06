@@ -1,0 +1,15 @@
+Blockhelden – verwendete fremde Bausteine
+=========================================
+
+three.js r128 – 3D-Bibliothek
+  MIT-Lizenz, Copyright © 2010-2021 three.js authors
+  https://github.com/mrdoob/three.js
+
+Schriften (fest in index.html eingebaut, auf Latein/Deutsch gekürzt)
+  Andika – Copyright SIL International – SIL Open Font License 1.1
+  Nunito – Copyright The Nunito Project Authors – SIL Open Font License 1.1
+  Russo One – Copyright Jovanny Lemonad – SIL Open Font License 1.1
+  Lizenztext: https://openfontlicense.org
+
+Firebase JavaScript SDK (wird nur beim Zusammenspielen von gstatic.com geladen)
+  Apache License 2.0, Copyright Google LLC
