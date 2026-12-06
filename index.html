@@ -3306,7 +3306,14 @@ function chatSys(t){ON.chat.push({k:'s'+Date.now(),n:'',x:t,sys:1,t:Date.now()})
 function chatSend(t){t=String(t||'').replace(/\s+/g,' ').trim().slice(0,120);if(!t||!ON.room)return;
  ON.room.base.child('c').push({u:ON.uid,n:ON.name,x:t,t:SVTS()}).catch(e=>toast(errTxt(e)));bubble(ON.uid,t)}
 function bubble(uid,text){if(typeof remotes==='undefined')return;for(const[k,r]of remotes){if(!k.startsWith(uid+'-'))continue;if(r.bub){r.a.remove(r.bub);r.bub=null}
-  const s=tagSprite('💬 '+text.slice(0,22));s.position.y=2.95;r.a.add(s);r.bub=s;clearTimeout(r.bubT);r.bubT=setTimeout(()=>{if(r.bub===s){r.a.remove(s);r.bub=null}},6000)}}
+  const s=bubbleSprite(text);r.a.add(s);r.bub=s;clearTimeout(r.bubT);r.bubT=setTimeout(()=>{if(r.bub===s){r.a.remove(s);r.bub=null}},6000)}}
+function bubbleSprite(text){const c=document.createElement('canvas'),x=c.getContext('2d'),F='800 30px Nunito,sans-serif';x.font=F;
+ const ws=String(text).split(' '),lines=[];let cur='';for(const w of ws){const t=cur?cur+' '+w:w;if(x.measureText(t).width>400&&cur){lines.push(cur);cur=w}else cur=t}if(cur)lines.push(cur);
+ if(lines.length>2){lines.length=2;lines[1]=lines[1].slice(0,24)+' …'}const tw=Math.min(440,Math.max(...lines.map(l=>x.measureText(l).width))),wp=Math.ceil(tw)+40,hp=lines.length*38+24;
+ c.width=wp;c.height=hp+14;x.font=F;x.fillStyle='rgba(255,255,255,.96)';x.strokeStyle='#2a7de1';x.lineWidth=4;x.beginPath();
+ if(x.roundRect)x.roundRect(3,3,wp-6,hp-6,16);else x.rect(3,3,wp-6,hp-6);x.fill();x.stroke();x.beginPath();x.moveTo(wp/2-12,hp-4);x.lineTo(wp/2,hp+12);x.lineTo(wp/2+12,hp-4);x.fill();
+ x.fillStyle='#1d2a44';x.textAlign='center';x.textBaseline='middle';lines.forEach((l,i)=>x.fillText(l,wp/2,24+i*38));
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));s.scale.set(wp/170,(hp+14)/170,1);s.position.y=2.85+(hp+14)/340;return s}
 function chatHud(){const b=$('chatB');if(!b)return;b.style.display=ON.room?'':'none';$('chatN').textContent=ON.unread?String(ON.unread):'';$('chatN').style.display=ON.unread?'':'none'}
 function chatOpenUI(){if(!ON.room)return;chatOpen=true;ON.unread=0;chatHud();releaseInput();unlockPointer();$('chat').classList.remove('hide');chatRender();setTimeout(()=>{const l=document.querySelector('#chat .cl');if(l)l.scrollTop=1e9},30)}
 function chatClose(){chatOpen=false;$('chat').classList.add('hide');try{document.activeElement&&document.activeElement.blur()}catch(e){}if(playing)lockPointer()}
