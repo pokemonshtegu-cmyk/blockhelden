@@ -6,7 +6,8 @@ three.js r128 – 3D-Bibliothek
   https://github.com/mrdoob/three.js
 
 Schriften (fest in index.html eingebaut, auf Latein/Deutsch gekürzt)
-  Andika – Copyright SIL International – SIL Open Font License 1.1
+  Blockhelden Schulschrift – geänderte Fassung (Grundschrift-Häkchen an d h i l m n u) der Schrift Andika,
+    Copyright SIL International – SIL Open Font License 1.1. Umbenannt, weil „Andika“ ein reservierter Schriftname ist.
   Nunito – Copyright The Nunito Project Authors – SIL Open Font License 1.1
   Russo One – Copyright Jovanny Lemonad – SIL Open Font License 1.1
   Lizenztext: https://openfontlicense.org
