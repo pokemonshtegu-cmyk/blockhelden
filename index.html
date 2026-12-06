@@ -3123,6 +3123,7 @@ function breakAt(h){const id=h.id,b=B[id],surv=!creativeMode(),tl=heldTool();if(
  burst(h.x+.5,h.y+.5,h.z+.5,blockColor(id),14,3,.6,12);sfx('break')}
 function weaponDmg(){const tl=heldTool(),sh=enchLv(inv[sel],3);return(tl?tl.dmg:1)+(sh?sh*.5+.5:0)+(fxOn('power')?3:0)+(P.form?4:0)}
 function attack(){if(sysAttack())return true;const e=eye(),d=dirV(),hm=rayMob(e.x,e.y,e.z,d,3.6),hb=rayBlock(e.x,e.y,e.z,d,3.6,false),s=inv[sel];
+ {const fr=rayFriend(e,d);if(fr&&fr.t<4&&(!hb||fr.t<hb.t)&&(!hm||fr.t<hm.t)){if(P.atkCD<=0){P.atkCD=.5;friendMenu(fr.k)}return true}}
  if(hm&&(!hb||hm.t<hb.t)){const m=hm.m;if(m.def.villager||m.def.pet||(m.kind==='kuh'&&s&&s.id===227)||(m.kind==='schaf'&&s&&s.id===234&&!m.sheared)){interactMob(m);return true}if(P.atkCD>0)return true;const tl=heldTool();attackMob(m,weaponDmg(),d.x,d.z,{fire:(tl&&tl.fire)||enchLv(s,6)>0,player:true});P.atkCD=tl?tl.cd:.4;swingT=.2;if(!creativeMode())P.exh+=.1;if(tl)useTool(tl.t==='sword'||tl.t==='all'?1:2);return true}
  if(DRG&&P.atkCD<=0&&meleeDragon(e.x,e.y,e.z,d,weaponDmg())){P.atkCD=(heldTool()||{cd:.4}).cd;swingT=.2;useTool(1);return true}
  return false}
