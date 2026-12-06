@@ -3123,8 +3123,9 @@ function hostPeer(){let best=null;for(const p of room.peers()){const s=p.presenc
 function decide(){if(synced||!room)return;const h=hostPeer();if(!h||h.me){synced=true;return}net('hi',{to:h.peer});setTimeout(()=>{if(!synced)decide()},5000)}
 function sendSync(to){const list=[];for(let dm=0;dm<4;dm++)for(const[k,m]of EDS[dm]){const cx=Math.floor(k/65536)-32768,cz=(k%65536)-32768;for(const[li,id]of m)list.push([cx*16+(li&15),li>>8,cz*16+((li>>4)&15),id,dm])}
  const ch=[];for(let i=0;i<list.length;i+=250)ch.push(list.slice(i,i+250));if(!ch.length)ch.push([]);ch.forEach((e,i)=>setTimeout(()=>net('sy',{to,i,n:ch.length,e,seed:SEED,day:dayT,open:G.open}),i*90))}
+function presNow(){return{x:+P.x.toFixed(2),y:+P.y.toFixed(2),z:+P.z.toFixed(2),r:+P.yaw.toFixed(3),h:S.hero,f:P.fly,n:S.nick||'',s:since,w:SEED,d:DIM,k:P.form?1:0}}
 function netTick(dt){if(!room)return;const now=performance.now();
- if(now-lastPresT>(room.fb?150:100)){lastPresT=now;const pr={x:+P.x.toFixed(2),y:+P.y.toFixed(2),z:+P.z.toFixed(2),r:+P.yaw.toFixed(3),h:S.hero,f:P.fly,n:S.nick||'',s:since,w:SEED,d:DIM,k:P.form?1:0};const k=JSON.stringify(pr);if(k!==lastPres){lastPres=k;const q=room.presence(pr);if(q&&q.catch)q.catch(()=>{})}}
+ if(now-lastPresT>(room.fb?150:100)){lastPresT=now;const pr=presNow();const k=JSON.stringify(pr);if(k!==lastPres){lastPres=k;const q=room.presence(pr);if(q&&q.catch)q.catch(()=>{})}}
  flushT-=dt;if(flushT<=0&&outQ.length&&room.connected()){flushT=.12;for(let c=0;c<3&&outQ.length;c++)net('blk',{e:outQ.splice(0,250)})}
  for(const r of remotes.values()){const a=r.a,k=Math.min(1,dt*12),ox=a.position.x,oz=a.position.z;a.position.x+=(r.tx-a.position.x)*k;a.position.y+=(r.ty-a.position.y)*k;a.position.z+=(r.tz-a.position.z)*k;
   const s=Math.hypot(a.position.x-ox,a.position.z-oz)/Math.max(dt,1e-3);a.rotation.y=r.yaw+Math.PI;animH(a,s>.3?s:0,dt,r.f&&s>.3)}}
@@ -3276,7 +3277,7 @@ function heroUnpack(h){if(!h)return;inv=Array.from({length:36},(_,i)=>okStack((h
  try{storyLoad()}catch(e){}$('formB').style.display=G.wish&&G.wish.form?'':'none';hudKey='';drawHot();syncInfo()}
 async function joinRoom(rid,owner){if(!ON.db||ON.st!=='on')return;if(ON.room)await leaveRoom(!ON.owner);
  ON.rid=rid;ON.owner=!!owner;ON.roomName=owner?welt(ON.name):((ON.lobby[rid]||{}).n||'Freunde-Welt');ON.chat=[];ON.unread=0;
- since=owner?1:srvNow();const r=new FBRoom(rid);ON.room=r;
+ since=owner?1:srvNow();const r=new FBRoom(rid);ON.room=r;try{r.last=JSON.stringify(presNow())}catch(e){}
  try{await r.start()}catch(e){ON.room=null;ON.rid=null;ON.owner=false;toast(errTxt(e));renderFriends();return}
  wireRoom(r,owner?'Deine Welt ist offen. Freunde können jetzt zu dir kommen.':'Du bist in '+ON.roomName+'.');
  if(owner){r.tt=setInterval(()=>{r.tidy();const n=r.peers().length;ON.db.ref('lobby/'+ON.uid+'/c').set(n).catch(()=>{})},25000)}
