@@ -1523,8 +1523,7 @@ function lockMsg(id){const lv=LOCK[id];if(lv&&lpDone()<lv&&!creativeMode()){toas
 let BAGREF=null;
 function bagList(){const o=[];for(let i=0;i<36;i++)if(inv[i]&&inv[i].id===475)o.push(i);return o}
 function bagSync(){if(!BAGREF||!CONT._bag)return;const x=CONT._bag.s.filter(Boolean).map(q=>Object.assign({},q));if(x.length)BAGREF.x=x;else delete BAGREF.x}
-function bagOpen(i){const L=bagList();if(!L.length)return false;if(i===undefined||!inv[i]||inv[i].id!==475)i=L[0];const b=inv[i];
- if(CONT.bag&&!b.x&&CONT.bag.s.some(Boolean)){b.x=CONT.bag.s.filter(Boolean);delete CONT.bag}   // alter gemeinsamer Rucksack -> in den ersten Rucksack
+function bagOpen(i){bagRescue();const L=bagList();if(!L.length)return false;if(i===undefined||!inv[i]||inv[i].id!==475)i=L[0];const b=inv[i];
  const arr=new Array(27).fill(null);(b.x||[]).slice(0,27).forEach((q,k)=>{arr[k]=Object.assign({},q)});CONT._bag={type:'chest',s:arr};BAGREF=b;BAGN=L.indexOf(i)+1;return true}
 let BAGN=1;
 // v8: Zwei Truhen nebeneinander = große Truhe (54 Plätze)
@@ -1628,6 +1627,22 @@ function dlg(title,html,buttons){const d=$('dlg');d.innerHTML=`<div class="dc"><
  d.classList.remove('hide');dlgOpen=true;releaseInput();unlockPointer();
  const sayIt=()=>speak(d.querySelector('h2').textContent+'. '+d.querySelector('.dt').textContent,{force:1});if(S.read==1)setTimeout(sayIt,250);
  d.onclick=e=>{if(e.target.closest('[data-say]')){sayIt();return}const el=e.target.closest('[data-i]');if(!el)return;try{speechSynthesis.cancel()}catch(q){}const b=buttons[+el.dataset.i];d.classList.add('hide');dlgOpen=false;if(b.f)b.f();else lockPointer()}}
+
+// ---------- v8.1: Rucksack-Rettung ----------
+// Bis Version 7 lag der Rucksack-Inhalt in der Welt (CONT.bag) statt im Rucksack. Spielte man in einer anderen Welt
+// (Freund, anderer Spielstand), war der Inhalt scheinbar weg. Hier wird er aus allen Spielständen auf dem Gerät eingesammelt.
+function bagRescue(){if(!started)return 0;const items=[],bySeed={};
+ const take=arr=>{for(const q of arr||[]){const o=okStack(q);if(o)items.push(o)}};
+ if(CONT.bag&&Array.isArray(CONT.bag.s)&&CONT.bag.s.some(Boolean)){take(CONT.bag.s)}delete CONT.bag;
+ try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^(bh4-[sa][1-3]|bh3-w-)/.test(k))continue;let o;try{o=JSON.parse(localStorage.getItem(k))}catch(e){continue}if(!o||typeof o!=='object')continue;(bySeed[o.seed]=bySeed[o.seed]||[]).push({k,o})}}catch(e){}
+ for(const sd in bySeed){const L=bySeed[sd];if(+sd!==SEED){const nw=L.slice().sort((a,b)=>(b.o.t||0)-(a.o.t||0))[0];if(nw.o.cont&&nw.o.cont.bag&&Array.isArray(nw.o.cont.bag.s))take(nw.o.cont.bag.s)}
+  for(const e of L)if(e.o.cont&&e.o.cont.bag){delete e.o.cont.bag;try{localStorage.setItem(e.k,JSON.stringify(e.o))}catch(er){}}}
+ if(!items.length)return 0;let rest=items.slice();
+ for(const ix of bagList()){const b=inv[ix],x=b.x||[];while(x.length<27&&rest.length)x.push(rest.shift());if(x.length)b.x=x}
+ while(rest.length){const nb={id:475,c:1,x:rest.splice(0,27)};let put=false;for(let i=0;i<36;i++)if(!inv[i]){inv[i]=nb;put=true;break}if(!put)dropItem(475,1,P.x,P.y+1.2,P.z,{ex:nb,delay:1})}
+ if(CONT._bag&&BAGREF){CONT._bag.s=new Array(27).fill(null);(BAGREF.x||[]).slice(0,27).forEach((q,k)=>{CONT._bag.s[k]=Object.assign({},q)})}
+ drawHot();try{saveGame(false)}catch(e){}const n=items.reduce((a,q)=>a+q.c,0);
+ setTimeout(()=>{if(playing&&!dlgOpen)dlg('🎒 Rucksack gerettet!',`<p>Ich habe <b>${n} Sachen</b> aus deinem alten Rucksack wiedergefunden und in deinen Rucksack gelegt.</p><p>Ab jetzt steckt der Inhalt im Rucksack selbst – er geht nicht mehr verloren, auch nicht in anderen Welten.</p>`,[{t:'Super!',c:'pri',f:()=>lockPointer()}]);else toast('🎒 '+n+' Sachen aus deinem alten Rucksack wiedergefunden!')},300);return n}
 
 </script>
 <script>/* js/learn.js */
@@ -2788,6 +2803,7 @@ function storyLoad(){G.ex=Array.isArray(G.ex)?G.ex.filter(k=>typeof k==='number'
  storyVills();storyHUD();if(!G.goal&&stCh()<=9)setStoryGoal()}
 
 </script>
+<script>window.ALBF={};</script>
 <script>/* js/learn8.js */
 // ===== Blockhelden 8 – Jo-Jo-Reihenfolge, Klassen, neue Fächer (Knobeln, Wissen, Albanisch), Trainer =====
 // Wird nach learn.js und story.js geladen und erweitert deren Funktionen. Spielstände bleiben unverändert gültig.
@@ -2883,10 +2899,12 @@ idbAll().then(o=>{for(const k in o)if(typeof o[k]==='string')ALBREC[k]=o[k]});
 // Aus dem Familien-Konto laden (alle Geräte der Familie hören dieselben Aufnahmen)
 function albSync(){try{if(typeof ON==='undefined'||!ON.db||ON.st!=='on')return;ON.db.ref('alb').once('value').then(s=>{const v=s.val()||{};for(const k in v)if(typeof v[k]==='string'&&ALB.some(a=>a[0]===k)&&ALBREC[k]!==v[k]){ALBREC[k]=v[k];idbPut(k,v[k])}}).catch(()=>{})}catch(e){}}
 function albVoice(){try{return speechSynthesis.getVoices().find(v=>/^sq/i.test(v.lang))||null}catch(e){return null}}
-function albCount(){return ALB.filter(a=>ALBREC[a[0]]).length}
-function albPlay(id){const u=ALBREC[id];try{speechSynthesis.cancel()}catch(e){}if(u){try{const a=new Audio(u);a.play().catch(()=>{})}catch(e){}return}
+const ALBF=(typeof window!=='undefined'&&window.ALBF&&typeof window.ALBF==='object')?window.ALBF:{};   // eingebaute Tondateien (v8.1)
+function albSrc(id){return ALBF[id]||ALBREC[id]||null}
+function albCount(){return ALB.filter(a=>albSrc(a[0])).length}
+function albPlay(id){const u=albSrc(id);try{speechSynthesis.cancel()}catch(e){}if(u){try{const a=new Audio(u);a.play().catch(()=>{})}catch(e){}return}
  const v=albVoice(),w=ALB.find(a=>a[0]===id);if(v&&w){try{const u2=new SpeechSynthesisUtterance(w[3].split('/')[0].trim());u2.voice=v;u2.lang=v.lang;speechSynthesis.speak(u2)}catch(e){}}}
-function albTask(){const have=ALB.filter(a=>ALBREC[a[0]]||albVoice());if(have.length<3)return null;const t=pick(have),ds=shuffle(ALB.filter(a=>a!==t&&a[2]!==t[2])).slice(0,2);
+function albTask(){const have=ALB.filter(a=>albSrc(a[0])||albVoice());if(have.length<3)return null;const t=pick(have),ds=shuffle(ALB.filter(a=>a!==t&&a[2]!==t[2])).slice(0,2);
  return{type:'alb',lab:'Shqip 🇦🇱',alb:t[0],q:`<div class="lq">🔊 Hör gut zu! Welches Bild ist das?</div><p><button class="bt big" onclick="albPlay('${t[0]}')">🔊 Nochmal hören</button></p>`,
   choices:shuffle([t,...ds]).map(x=>({h:emo(x[2]),v:x[0],pic:1})),ans:t[0],say:'',sol:`Das war: ${t[1]}.`,after:`<p><button class="bt" onclick="albPlay('${t[0]}')">🔊 Hören</button> <button class="bt" onclick="albEcho()">🎤 Nachsprechen</button></p>`}}
 // Kind spricht nach: Aufnahme nur auf dem Gerät, wird sofort abgespielt und nicht gespeichert
@@ -2939,7 +2957,7 @@ const _headHTML=headHTML;headHTML=function(){let h=_headHTML();const tr=LP.train
 const _parentHTML=parentHTML;parentHTML=function(){const h=_parentHTML();if(!parentOK)return h;
  const kl=`<p><b>Klasse:</b> ${KLASSEN.map(k=>`<button class="bt${klasse()===k?' on':''}" data-l="p:kl:${k}"${k>2?' disabled':''}>${k}${k>2?' (bald)':''}</button>`).join(' ')} <small>Klasse 2: alle Buchstaben, Zahlen bis 100, Einmaleins, Geld, Uhr.</small></p>`;
  const al=`<h3>🇦🇱 Albanisch einsprechen</h3><p><small>Tippe ⏺️ und sprich das Wort so, wie ihr es zu Hause sagt (Kosovo). Die Aufnahme stoppt nach 3 Sekunden. Mit Konto-Anmeldung hören alle Geräte der Familie deine Stimme. ${albCount()}/${ALB.length} aufgenommen.</small></p>
- <div class="albl">${ALB.map(a=>{const r=!!ALBREC[a[0]],on=AREC.on&&AREC.on.id===a[0];return`<div class="alr"><span class="ae">${a[2]}</span><span class="an"><b>${esc(a[1])}</b><small>${esc(a[3])}</small></span><button class="bt${on?' pri':''}" data-l="p:ar:${a[0]}">${on?'⏹️':'⏺️'}</button>${r?`<button class="bt" data-l="p:ap:${a[0]}">▶️</button><button class="bt" data-l="p:ad:${a[0]}">🗑️</button>`:''}${r?'<span class="ok">✓</span>':''}</div>`}).join('')}</div>`;
+ <div class="albl">${ALB.map(a=>{const r=!!ALBREC[a[0]],on=AREC.on&&AREC.on.id===a[0];return`<div class="alr"><span class="ae">${a[2]}</span><span class="an"><b>${esc(a[1])}</b><small>${esc(a[3])}${ALBF[a[0]]?' · 🎧 eingebaut':''}</small></span><button class="bt${on?' pri':''}" data-l="p:ar:${a[0]}">${on?'⏹️':'⏺️'}</button>${r?`<button class="bt" data-l="p:ap:${a[0]}">▶️</button><button class="bt" data-l="p:ad:${a[0]}">🗑️</button>`:''}${r?'<span class="ok">✓</span>':''}</div>`}).join('')}</div>`;
  return h.replace(/<\/div>$/,kl+al+'</div>')};
 const _parentSet=parentSet;parentSet=function(k){
  if(k.startsWith('kl:')){LP.kl=clamp(+k.slice(3)|0,1,4);LT=null;lpSave();return}
@@ -3120,6 +3138,7 @@ function interactMob(m){const s=inv[sel];if(m.def.pet){petPet(m);return true}
  return false}
 function use(){if(sysUseFirst())return;const e=eye(),d=dirV(),s=inv[sel],itm=s&&IT[s.id];swingT=.15;
  const hm=rayMob(e.x,e.y,e.z,d,4),hb=rayBlock(e.x,e.y,e.z,d,creativeMode()?6:5,!!(s&&[227,461,471].includes(s.id)));
+ {const fr=rayFriend(e,d);if(fr&&(!hb||fr.t<hb.t)&&(!hm||fr.t<hm.t)){friendMenu(fr.k);return}}
  if(hm&&(!hb||hm.t<hb.t)&&interactMob(hm.m))return;
  if(sysUseBlock(hb))return;
  if(hb&&s&&itm&&itm.cap==='leer'&&hb.id===48){if(!lockMsg(s.id))useCapsule(s,itm,hb);return}
@@ -3295,9 +3314,16 @@ async function cloudSave(s){if(!CLOUD.db)return;if(CLOUD.busy){CLOUD.pend=s;retu
 async function cloudInit(){try{if(!window.claude||typeof window.claude.use!=='function')return;const db=await window.claude.use('db'),user=await window.claude.use('user');if(!db||!user)return;const id=await user.id();if(!id)return;await cloudUse(db,id)}catch(e){}}
 // Cloud-Speicher benutzen (claude.ai-Speicher oder seit v8 das Blockhelden-Konto bei Firebase)
 async function cloudUse(db,id){try{CLOUD.db=db;CLOUD.uid=id;CLOUD.last={};saveStatus(0);
- const meta=await db.doc(cpath('meta')).get();if(!meta.exists)return;const seed=meta.data().cur;const md=await db.doc(cpath('w'+seed)).get();if(!md.exists)return;const main=JSON.parse(md.data().j);const local=loadLocal(seed);if(local&&local.t>=main.t)return;
+ const meta=await db.doc(cpath('meta')).get();if(!meta.exists)return;const seed=meta.data().cur;const md=await db.doc(cpath('w'+seed)).get();if(!md.exists)return;const main=JSON.parse(md.data().j);const local=loadLocal(seed);if(local&&local.t>=main.t)return;for(let n=1;n<=3;n++){const L=slotInfo(n).last;if(L&&L.seed===seed&&L.t>=main.t-5000)return}
  const ed={};for(let i=0;i<8;i++){const d=await db.doc(cpath('w'+seed+'e'+i)).get();if(d.exists)Object.assign(ed,JSON.parse(d.data().j))}main.ed=ed;
- if(!started){applySave(main);toast('Spielstand aus der Cloud geladen.')}else{CLOUD.newer=main;$('cloudB').style.display=''}}catch(e){CLOUD.err=(e&&e.code)||'fehler';saveStatus(0)}}
+ if(!started){cloudTake(main,true)}else{CLOUD.newer=main;$('cloudB').style.display='';cloudAsk(main)}}catch(e){CLOUD.err=(e&&e.code)||'fehler';saveStatus(0)}}
+// v8.1: Konto-Spielstand auf einem anderen Gerät übernehmen – kommt in den passenden oder einen freien Spielstand
+function cloudSlot(M){for(let n=1;n<=3;n++){const s=slotInfo(n).last;if(s&&s.seed===M.seed)return{n,over:false}}for(let n=1;n<=3;n++)if(!slotInfo(n).last)return{n,over:false};return{n:SLOT,over:true}}
+function cloudTake(M,quiet){const t=cloudSlot(M);setSlot(t.n);applySave(M);started=true;SSEED=undefined;saveGame(true);renderSlots();CLOUD.newer=null;$('cloudB').style.display='none';$('go').textContent='Weiterspielen';toast('☁️ Dein Spielstand aus dem Konto ist da (Spielstand '+t.n+').');setTimeout(()=>{try{bagRescue()}catch(e){}},500)}
+function cloudAsk(M){if(CLOUD.asked===M.t)return;CLOUD.asked=M.t;const t=cloudSlot(M),when=new Date(M.t).toLocaleString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+ const go=()=>dlg('☁️ Spielstand im Konto',`<p>In deinem Konto ist ein Spielstand von <b>${when}</b>.</p><p>Willst du damit weiterspielen? Er kommt in <b>Spielstand ${t.n}</b>.${t.over?' <b>Achtung:</b> Der Spielstand '+t.n+' auf diesem Gerät wird dabei ersetzt.':''}</p>`,[{t:'☁️ Ja, laden',c:'pri',f:()=>cloudTake(M)},{t:'Nein, hier bleiben',f:()=>{if(playing)lockPointer()}}]);
+ if(dlgOpen||learnOpen||ui){setTimeout(()=>cloudAsk2(go),4000)}else go()}
+function cloudAsk2(go){if(dlgOpen||learnOpen||ui){setTimeout(()=>cloudAsk2(go),4000);return}go()}
 addEventListener('visibilitychange',()=>{if(document.hidden&&started)saveGame(false)});
 
 // ---------- Menü ----------
@@ -3322,7 +3348,7 @@ go.addEventListener('click',()=>{audio();if(touch)goFull();document.body.classLi
 $('saveB').addEventListener('click',()=>saveGame(true));$('voiceB').addEventListener('click',()=>{const L=deVoices().map(v=>v.name),i=L.indexOf(S.voice);S.voice=i+1<L.length?L[i+1]:'';if(!L.length)toast('Dieses Gerät hat keine deutsche Stimme.');VOICE=null;savePrefs();drawOpts();speak('Hallo! So klinge ich.',{force:1})});$('eday').addEventListener('click',()=>{G.eternal=!G.eternal;drawOpts()});
 let rsArmed=false;$('reset').addEventListener('click',()=>{if(!rsArmed){rsArmed=true;$('reset').textContent='Wirklich eine neue Welt? Nochmal tippen';return}rsArmed=false;$('reset').textContent='Neue Welt erschaffen';
  lsDel(skey(SLOT));lsDel(akey(SLOT));SSEED=undefined;newWorld((Math.random()*2e9)|0);started=true;saveGame(true);renderSlots();toast('Neue Welt in Spielstand '+SLOT+'!')});
-$('cloudB').addEventListener('click',()=>{if(CLOUD.newer){applySave(CLOUD.newer);CLOUD.newer=null;$('cloudB').style.display='none';toast('Cloud-Spielstand geladen.')}});
+$('cloudB').addEventListener('click',()=>{if(CLOUD.newer)cloudTake(CLOUD.newer)});
 addEventListener('resize',()=>{R3.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
 
 // ---------- Mehrspieler (claude.ai-Raum oder Firebase-Freunde-Welt) ----------
@@ -3351,7 +3377,7 @@ function netTick(dt){if(!room)return;const now=performance.now();
 // ---------- v8: Drachen der Freunde sehen und mitfliegen ----------
 let PAS=null;
 function remoteDragon(r){if(!r.g||!r.a.visible){if(r.dr){scene.remove(r.dr.mod.root);r.dr=null}return}const[ci,k]=r.g;if(r.dr&&(r.dr.ci!==ci||r.dr.k!==k)){scene.remove(r.dr.mod.root);r.dr=null}
- if(!r.dr){const mod=mkMini(ci,k);r.dr={mod,k,ci,hist:[],back:_v(),hd:_v(),hdg:_v(),st:'ride',t:0};const p=r.a.position;for(let i=0;i<40;i++)r.dr.hist.push(_v().set(p.x,p.y-.4,p.z+i*.3))}
+ if(!r.dr){if(!r.drTip&&Math.hypot(r.a.position.x-P.x,r.a.position.z-P.z)<20){r.drTip=1;toast('🐉 '+r.nm+' reitet auf dem Drachen. Tipp ihn an, um mitzufliegen!')}const mod=mkMini(ci,k);r.dr={mod,k,ci,hist:[],back:_v(),hd:_v(),hdg:_v(),st:'ride',t:0};const p=r.a.position;for(let i=0;i<40;i++)r.dr.hist.push(_v().set(p.x,p.y-.4,p.z+i*.3))}
  const D=r.dr,p=r.a.position,f={x:-Math.sin(r.yaw),z:-Math.cos(r.yaw)},sc=k/.5,t=performance.now()/1000;D.hd.set(p.x+f.x*2*sc,p.y+.35,p.z+f.z*2*sc);D.hdg.set(f.x,0,f.z);D.back.set(-f.x,0,-f.z);
  drPush(D,_v().set(p.x+f.x*1.05*sc,p.y-.42*sc,p.z+f.z*1.05*sc));D.mod.head.position.copy(D.hd);D.mod.head.lookAt(D.hd.x+f.x,D.hd.y,D.hd.z+f.z);drPlace(D,t)}
 function passengerTick(){if(!PAS)return;const r=remotes.get(PAS);if(!r||!r.g||(r.d|0)!==DIM||!P.alive){PAS=null;P.fly=false;toast('Du bist abgestiegen.');syncInfo();return}
@@ -3366,6 +3392,8 @@ function wireRoom(r,label){room=r;synced=false;lastPres='';outQ.length=0;WORLD_H
   if((d.dm|0)!==DIM)return;const h=Number.isInteger(d.h)&&d.h>=0&&d.h<HEROES.length?d.h:0;fireKi(p[0],p[1],p[2],{x:v[0],y:v[1],z:v[2]},HEROES[h].blast,Math.min(6.5,HEROES[h].br*(num(d.s,1,9)||(d.m===1?2:1))),false)});
  room.on('mb',m=>{if(!m.sameTab)onMobs(m.peer,m.data)});room.on('ma',m=>{if(!m.sameTab&&m.data&&m.data.to===myPeer())onMobHit(m.peer,m.data)});
  room.on('mk',m=>{if(!m.sameTab&&m.data&&m.data.to===myPeer())onMobKill(m.data)});room.on('ph',m=>{if(!m.sameTab&&m.data&&m.data.to===myPeer())onPlayerHit(m.data)});
+ room.on('gf',m=>{if(m.sameTab)return;const d=m.data||{};if(d.to!==myPeer())return;const st=okStack(d.s);if(!st)return;const left=addItem(st.id,st.c,st.d,st);if(left)dropItem(st.id,left,P.x,P.y+1,P.z,{ex:st,d:st.d});drawHot();sfx('win');
+  const nm=String(d.n||'Dein Freund').slice(0,14);toast('🎁 '+nm+' hat dir '+(st.c>1?st.c+'× ':'')+IT[st.id].n+' geschenkt!');feed('🎁 '+IT[st.id].n+' von '+nm);if(LOCK[st.id]&&lpDone()<LOCK[st.id])setTimeout(()=>toast(IT[st.id].n+' kannst du ab Lern-Level '+LOCK[st.id]+' benutzen.'),2500)});
  room.on('it',m=>{if(m.sameTab)return;const d=m.data||{};if(!IT[d.i]||!Array.isArray(d.p)||(d.dm|0)!==DIM||typeof d.k!=='string')return;const c=clamp(d.c|0,1,999),p=d.p.map(v=>num(v,-3e6,3e6));if(p.includes(null))return;const v=Array.isArray(d.v)?d.v.map(x=>num(x,-5,5)||0):[0,0];
   dropItem(d.i,c,p[0],p[1],p[2],{d:d.dd|0,ex:d.ex&&typeof d.ex==='object'?d.ex:null,delay:1,vx:v[0],vy:3.5,vz:v[1],nk:d.k});const it=ITEMS[ITEMS.length-1];if(it&&it.nk===d.k)it.gift=String(d.n||'').slice(0,14)});
  room.on('ip',m=>{if(m.sameTab)return;const d=m.data||{};if(typeof d.k!=='string')return;for(let i=ITEMS.length-1;i>=0;i--){const it=ITEMS[i];if(it.nk===d.k){const left=d.c|0;if(left>0)it.c=left;else{scene.remove(it.s);ITEMS.splice(i,1)}}}});
@@ -3407,6 +3435,20 @@ function step(){requestAnimationFrame(step);const dt=Math.min(clock.getDelta(),.
  updHUD();netT-=dt;if(netT<=0){netT=.25;updCompass()}netTick(dt);
  R3.render(scene,cam)}
 step();
+
+// ---------- v8.1: Freund antippen: folgen, mitfliegen, schenken ----------
+function rayFriend(e,d){if(!room||!remotes.size)return null;let best=null;for(const[k,r]of remotes){if(!r.a.visible)continue;const p=r.a.position,cx=p.x-e.x,cy=p.y+.9-e.y,cz=p.z-e.z,t=cx*d.x+cy*d.y+cz*d.z;if(t<0||t>6)continue;
+ const qx=cx-d.x*t,qy=cy-d.y*t,qz=cz-d.z*t,dist=Math.hypot(qx,qy*.6,qz);if(dist<(r.g?1.6:.75)&&(!best||t<best.t))best={k,t}}return best}
+function friendMenu(k){const r=remotes.get(k);if(!r)return;const s=inv[sel],fol=G.goal&&G.goal.fr===k,btn=[];
+ if(r.g)btn.push({t:'🐉 Mitfliegen',c:'pri',f:()=>{rideAlong(k);lockPointer()}});
+ btn.push({t:fol?'🎯 Nicht mehr folgen':'🎯 Folgen',f:()=>{if(fol)G.goal=null;else{G.goal={x:r.tx,z:r.tz,n:r.nm,fr:k};toast('🎯 Der Pfeil zeigt dir den Weg zu '+r.nm+'.')}lockPointer()}});
+ if(s)btn.push({t:'🎁 '+(s.c>1?s.c+'× ':'')+IT[s.id].n+' schenken',f:()=>{giftTo(k);lockPointer()}});
+ btn.push({t:'Tschüss',f:()=>lockPointer()});
+ dlg('🧑 '+esc(r.nm),`<p>Was möchtest du mit <b>${esc(r.nm)}</b> machen?</p>${s?'':'<p><small>Zum Schenken nimm zuerst etwas in die Hand.</small></p>'}${r.g?'<p>'+esc(r.nm)+' reitet auf dem Drachen – flieg mit!</p>':''}`,btn)}
+function giftTo(k){const r=remotes.get(k),s=inv[sel];if(!r||!s)return;net('gf',{to:k,s:JSON.parse(JSON.stringify(s)),n:(typeof ON!=='undefined'&&ON.name)||S.nick||''});inv[sel]=null;drawHot();sfx('pop');toast('🎁 Du hast '+r.nm+' '+(s.c>1?s.c+'× ':'')+IT[s.id].n+' geschenkt.')}
+
+// v8.1: beim Start einmal nach altem Rucksack-Inhalt suchen
+(function bagRescueStart(){let n=0;const t=setInterval(()=>{if(++n>120){clearInterval(t);return}if(started&&playing&&!loading){clearInterval(t);setTimeout(()=>{try{bagRescue()}catch(e){}},2500)}},1000)})();
 
 </script>
 <script>/* js/profile.js */
@@ -3586,7 +3628,7 @@ async function leaveRoom(goHome){const r=ON.room;if(!r)return;const wasGuest=!ON
  if((ON.owner||ON.keeper)&&ON.db){const l=ON.db.ref('lobby/'+ON.uid);try{l.onDisconnect().cancel()}catch(e){}try{await l.remove()}catch(e){}}
  stopNet();ON.room=null;ON.rid=null;ON.owner=false;ON.keeper=false;ON.chat=[];ON.unread=0;since=Date.now();chatHud();if(chatOpen)chatClose();
  if(visited&&goHome&&started){const h=heroPack();saveGame(false);const I=slotInfo(SLOT).last;if(I)applySave(I);heroUnpack(h);
-  let g=0;while(collP(P.x,P.y,P.z)&&g++<90)P.y+=1;P.fallY=P.y;saveGame(false);toast('Du bist wieder in deiner eigenen Welt.')}
+  let g=0;while(collP(P.x,P.y,P.z)&&g++<90)P.y+=1;P.fallY=P.y;saveGame(false);toast('Du bist wieder in deiner eigenen Welt.');setTimeout(()=>{try{bagRescue()}catch(e){}},1500)}
  ON.home=null;onlineMark();renderFriends()}
 // Wird aus dem Welt-Abgleich (game.js) aufgerufen, kurz bevor man in die Welt des Freundes wechselt.
 function visitSwitch(doSwitch){const h=heroPack();if(ON.home===null)ON.home=SEED;doSwitch();heroUnpack(h)}
