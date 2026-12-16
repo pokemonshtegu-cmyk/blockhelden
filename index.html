@@ -2153,7 +2153,7 @@ function reelIn(){const b=BOB;if(!b)return;if(b.bite>0){let r=Math.random()*CATC
 // ---------- Kapseln ----------
 function useCapsule(s,itm,hb){const cap=itm.cap;
  if(cap==='leer'){if(hb&&hb.id===48){if(!creativeMode()&&s.c>1&&!inv.some(q=>!q)){toast('Kein Platz im Inventar! Mach erst einen Platz frei, sonst geht die Truhen-Kapsel verloren.');speak('Mach erst einen Platz im Inventar frei.');sfx('wrong');return true}
-   const k=ckey(hb.x,hb.y,hb.z);ensureChest(k);const items=CONT[k].s.filter(Boolean).map(q=>Object.assign({},q));delete CONT[k];setB(hb.x,hb.y,hb.z,0,{quiet:1});
+   const k=ckey(hb.x,hb.y,hb.z);ensureChest(k);if(typeof lgSettle==='function')lgSettle(k);const items=CONT[k].s.filter(Boolean).map(q=>Object.assign({},q));if(typeof lgGone==='function')lgGone(k);delete CONT[k];setB(hb.x,hb.y,hb.z,0,{quiet:1});
    consumeSel();giveOrDrop({id:477,c:1,x:items.length?items:undefined});poof(hb.x+.5,hb.y+.5,hb.z+.5);toast(items.length?`Truhe mit ${items.length} Sachen eingefangen!`:'Truhe eingefangen!');return true}
   toast('Halte die leere Kapsel auf eine Truhe, um sie samt Inhalt einzufangen.');return true}
  if(!hb){toast('Ziele auf den Boden und wirf die Kapsel!');return true}
@@ -3069,7 +3069,7 @@ function tickFurnaces(dt){for(const k in CONT){const f=CONT[k];if(f.type!=='furn
 WORLD_HOOK.removed=(x,y,z,old,id,o)=>{const b=B[old];if(!b)return;
  if(b.door&&!(B[id]&&B[id].door)){const oy=b.door===1?y+1:y-1,o2=getB(x,oy,z);if(B[o2]&&B[o2].door)setB(x,oy,z,0,{quiet:1,nonet:o.nonet})}
  if(!solidAt(x,y,z)){const a=getB(x,y+1,z);if(a&&B[a]&&B[a].support){setB(x,y+1,z,0,{nonet:o.nonet});if(!o.nonet&&!creativeMode())for(const[i,n]of dropsOf(a))dropItem(i,n,x+.5,y+1.3,z+.5)}}
- const k=ckey(x,y,z);if(CONT[k]&&!(B[id]&&B[id].ui)){if(!o.nonet)dumpCont(CONT[k],x,y,z);delete CONT[k]}if(!o.fl)portalBreak(x,y,z,old)};
+ const k=ckey(x,y,z);if(CONT[k]&&!(B[id]&&B[id].ui)){const own=!o.nonet&&!(typeof LGM!=='undefined'&&LGM);if(own&&CONT[k].type==='chest'&&typeof lgSettle==='function')lgSettle(k);if(own)dumpCont(CONT[k],x,y,z);if(own&&CONT[k].type==='chest'&&typeof lgGone==='function')lgGone(k);delete CONT[k]}if(!o.fl)portalBreak(x,y,z,old)};
 
 // ---------- Spieler ----------
 const keys={},held={};let mouseBreak=false,touchHold=false,md=null,hadLock=false;
@@ -3916,7 +3916,7 @@ const EDTS=[new Map(),new Map(),new Map(),new Map()];
 const edtKey=(dm,cx,cz)=>(dm?dm+':':'')+cx+','+cz;
 function edtSnap(){const o={};for(let dm=0;dm<4;dm++)for(const[k,t]of EDTS[dm])o[k]=t;return o}
 {const _ch=WORLD_HOOK.changed;WORLD_HOOK.changed=(x,y,z,old,id,o)=>{if(_ch)_ch(x,y,z,old,id,o);o=o||{};
-  if(!o.tmp){const dm=DIM,k=edtKey(dm,x>>4,z>>4);EDTS[dm].set(k,o.at?Math.max(o.at,EDTS[dm].get(k)||0):Date.now())}
+  if(!o.tmp){const dm=DIM,k=edtKey(dm,x>>4,z>>4);EDTS[dm].set(k,o.at?Math.max(o.at,EDTS[dm].get(k)||0):(typeof nowT==='function'?nowT():Date.now()))}
   if(id===48&&old!==48)CHG_PEND.add(ckey(x,y,z));if(old===48&&id!==48)chestGone(x,y,z)};
  const _rm=WORLD_HOOK.removed;WORLD_HOOK.removed=(x,y,z,old,id,o)=>{if(_rm)_rm(x,y,z,old,id,o);try{wtCheck(x,y,z,o)}catch(e){}}}
 const _resetWorld9=resetWorld;resetWorld=function(seed){_resetWorld9(seed);for(const m of EDTS)m.clear();CHG_PEND.clear()};
@@ -4063,7 +4063,7 @@ function cwRid(){if(!cwOn()||!started)return null;
  return typeof G.cw==='string'&&G.cw?G.cw:null}
 function cwHash(k){let h=0;for(let i=0;i<k.length;i++)h=(h*31+k.charCodeAt(i))|0;return Math.abs(h)%8}
 function cwBuild(){const s=snapshot(),bk=Array.from({length:8},()=>({ed:{},et:{}}));for(const k in s.ed){const b=bk[cwHash(k)];b.ed[k]=s.ed[k];if(s.et&&s.et[k])b.et[k]=s.et[k]}
- const c={};for(const k in CONT){const e=CONT[k];if(!e||e.type!=='chest'||!ckParse(k))continue;c[k]={s:e.s,t:+e.t||0};if(e.sh)c[k].sh=1}return{bk,c}}
+ lgSettleAll();return{bk,c:{_v:10,k:lgPack()}}}
 function chestUnion(a,b){const out=a.map(q=>q?Object.assign({},q):null),cnt=arr=>{const m=new Map();for(const q of arr)if(q&&plainKey(q)!==null)m.set(q.id,(m.get(q.id)||0)+q.c);return m},
   ca=cnt(out),cb=cnt(b),sp=new Set(out.filter(q=>q&&plainKey(q)===null).map(q=>JSON.stringify(q))),over=[];
  const put=st=>{const k=plainKey(st);if(k!==null)for(const q of out)if(q&&plainKey(q)===k&&q.c<maxOf(k)){const t=Math.min(maxOf(k)-q.c,st.c);q.c+=t;st.c-=t;if(!st.c)return}
@@ -4074,19 +4074,18 @@ function chestUnion(a,b){const out=a.map(q=>q?Object.assign({},q):null),cnt=arr=
 function chestMergeOne(l,c){const cs=Array.from({length:27},(_,i)=>okStack(c.s[i]));if(!l||l.type!=='chest')return{type:'chest',s:cs,t:+c.t||Date.now(),sh:1};
  const ls=Array.from({length:27},(_,i)=>okStack(l.s[i]));let s;if(l.sh&&c.sh)s=(+c.t||0)>(+l.t||0)?cs:ls;else s=chestUnion(ls,cs);
  const o={type:'chest',s,t:Math.max(+l.t||0,+c.t||0),sh:1};if(l.g)o.g=l.g;return o}
-function cwMerge(rec){let n=0;const net0=!(room&&room.connected());
+function cwMerge(rec){let n=0;const net0=!(room&&room.connected());lgSettleAll();LGM=true;try{
  for(const k in rec.ed||{}){const a=rec.ed[k];if(!Array.isArray(a))continue;const mt=/^(?:(\d):)?(-?\d+),(-?\d+)$/.exec(k);if(!mt)continue;const dm=mt[1]?+mt[1]:0,cx=+mt[2],cz=+mt[3];if(dm>3)continue;
   const ct=+(rec.et||{})[k]||0,lt=EDTS[dm].get(k)||0,lm=EDS[dm].get(ck(cx,cz));
   for(let i=0;i+1<a.length;i+=2){const li=a[i],id=a[i+1];if(!Number.isInteger(li)||!Number.isInteger(id)||li<0||li>=16*16*H||id<0||(id>0&&!B[id])||id===12||id===95||id===96)continue;
    const cur=lm?lm.get(li):undefined;if(cur===id)continue;if(cur!==undefined&&!(ct>lt))continue;const x=cx*16+(li&15),y=li>>8,z=cz*16+((li>>4)&15);
    if(dm===DIM){if(setB(x,y,z,id,{nonet:net0,quiet:1,noGrav:1,at:ct}))n++}else{applyEditOther(x,y,z,id,dm);n++}}
   if(ct>lt)EDTS[dm].set(k,ct)}
- for(const k in rec.c||{}){const e=rec.c[k];if(!e||!Array.isArray(e.s))continue;const p=ckParse(k);if(!p)continue;if(p.d===DIM&&getB(p.x,p.y,p.z)!==48)continue;const lc=CONT[k];if(lc&&lc.type!=='chest')continue;
-  const nv=chestMergeOne(lc,e);if(!lc||JSON.stringify(nv.s)!==JSON.stringify(lc.s)){CONT[k]=nv;n++}else{lc.sh=1;lc.t=nv.t}}
  for(const k in CONT){const p=ckParse(k);if(p&&p.d===DIM&&CONT[k].type==='chest'&&getB(p.x,p.y,p.z)!==48)delete CONT[k]}
- return n}
+ }finally{LGM=false}
+ n+=lgMerge(rec.lg||{}); return n}
 async function cwPull(rid){if(!rid||!cwOn())return 0;const seed=SEED;try{const v=(await ON.db.ref('worlds/'+rid).once('value')).val();if(!v||!v.m||v.m.s!==SEED||SEED!==seed||(cwRid()!==rid&&G.cw!==rid))return 0;
- const rec={ed:{},et:{},c:{}};for(const i in(v.e||{})){try{const o=JSON.parse(v.e[i]);Object.assign(rec.ed,o.ed||{});Object.assign(rec.et,o.et||{})}catch(e){}}try{rec.c=v.c?JSON.parse(v.c):{}}catch(e){}
+ const rec={ed:{},et:{},c:{}};for(const i in(v.e||{})){try{const o=JSON.parse(v.e[i]);Object.assign(rec.ed,o.ed||{});Object.assign(rec.et,o.et||{})}catch(e){}}try{const o=v.c?JSON.parse(v.c):{};rec.lg=o&&o._v===10?(o.k||{}):lgFromLegacy(o)}catch(e){}
  if(v.m.s!==SEED)return 0;const n=cwMerge(rec);CW.seen[rid]=Math.max(CW.seen[rid]||0,+v.m.t||0);if(n&&v.m.u!==ON.uid)toast('🤝 Gemeinsame Welt: '+(v.m.n?esc(String(v.m.n))+' – ':'')+'neue Sachen von deinen Freunden sind da!');CW.err='';return n}catch(e){CW.err=(e&&e.code)||'fehler';return 0}}
 async function cwPush(){const rid=cwRid();if(!rid||CW.busy||!cwLead())return;CW.busy=true;const seed=SEED;
  try{const m=(await ON.db.ref('worlds/'+rid+'/m').once('value')).val();if(SEED!==seed||cwRid()!==rid){CW.busy=false;return}
@@ -4096,7 +4095,7 @@ async function cwPush(){const rid=cwRid();if(!rid||CW.busy||!cwLead())return;CW.
   const{bk,c}=cwBuild();let w=0;
   for(let i=0;i<8;i++){const j=JSON.stringify(bk[i]),n=rid+':'+SEED+':e'+i;if(CW.last[n]===j)continue;if(j.length>2e6)continue;await ON.db.ref('worlds/'+rid+'/e/'+i).set(j);CW.last[n]=j;w++}
   const cj=JSON.stringify(c),cn=rid+':'+SEED+':c';if(CW.last[cn]!==cj){await ON.db.ref('worlds/'+rid+'/c').set(cj);CW.last[cn]=cj;w++}
-  if(w||!m||m.s!==SEED){const t=Date.now();await ON.db.ref('worlds/'+rid+'/m').set({s:SEED,t,u:ON.uid,n:String(G.cwn||ON.roomName||'Gemeinsame Welt').slice(0,40)});CW.seen[rid]=t}
+  if(w||!m||m.s!==SEED){const t=nowT();await ON.db.ref('worlds/'+rid+'/m').set({s:SEED,t,u:ON.uid,n:String(G.cwn||ON.roomName||'Gemeinsame Welt').slice(0,40)});CW.seen[rid]=t}
   CW.err=''}catch(e){CW.err=(e&&e.code)||'fehler'}CW.busy=false}
 function cwSoon(ms){CW.soonT=Math.min(CW.soonT>0?CW.soonT:1e9,performance.now()+(ms||4000))}
 async function cwCheck(){const rid=cwRid();if(!rid||!cwLead())return;try{const m=(await ON.db.ref('worlds/'+rid+'/m').once('value')).val();if(m&&m.s===SEED&&m.u!==ON.uid&&(+m.t||0)>(CW.seen[rid]||0))await cwPull(rid)}catch(e){}}
@@ -4116,20 +4115,131 @@ const _openUI9=openUI;openUI=function(kind,arg){
   if(lk){toast('🔒 '+lk.n+' schaut gerade in diese Truhe. Warte kurz!');sfx('wrong');return}net('co',{k:ks,n:(ON&&ON.name)||S.nick||'Dein Freund'})}
  return _openUI9(kind,arg)};
 const _closeUI9=closeUI;closeUI=function(){let ks=null;if(ui&&ui.kind==='chest'&&ui.key&&ui.key!=='_bag')ks=ui.key==='_big'&&CONT._big?CONT._big.keys.slice():[ui.key];
- _closeUI9();if(!ks)return;const t=Date.now(),e={};for(const k of ks)if(CONT[k]){CONT[k].t=t;CONT[k].sh=1;e[k]={s:CONT[k].s,t,sh:1}}
- if(room)net('cc',{e});if(cwRid())cwSoon(3000)};
-function chestApply(e,back){const diff={};for(const k in e||{}){const q=e[k];if(!q||!Array.isArray(q.s)||!ckParse(k))continue;const lc=CONT[k],nv=chestMergeOne(lc,q);CONT[k]=nv;delete CLK[k];
-  if(back&&JSON.stringify(nv.s)!==JSON.stringify(Array.from({length:27},(_,i)=>okStack(q.s[i]))))diff[k]={s:nv.s,t:nv.t=Date.now(),sh:1}}
- if(back&&Object.keys(diff).length)net('cc',{e:diff});if(ui&&ui.kind==='chest')renderUI()}
+ _closeUI9();if(!ks)return;if(room)net('cu',{k:ks});if(cwRid())cwSoon(3000)};
 const _wireRoom9=wireRoom;wireRoom=function(r,label){_wireRoom9(r,label);
  r.on('co',m=>{if(m.sameTab)return;const d=m.data||{};if(!Array.isArray(d.k))return;const nm=String(d.n||'Dein Freund').slice(0,14);for(const k of d.k)if(typeof k==='string')CLK[k]={n:nm,t:Date.now()}});
- r.on('cc',m=>{if(m.sameTab)return;const d=m.data||{};chestApply(d.e,false)});
- r.on('hi',m=>{if(m.sameTab||!m.data||m.data.to!==myPeer()||!synced)return;const e={};for(const k in CONT){const q=CONT[k];if(q&&q.type==='chest'&&ckParse(k)){e[k]={s:q.s,t:+q.t||0};if(q.sh)e[k].sh=1}}
-  setTimeout(()=>net('sc',{to:m.peer,e,seed:SEED}),1500)});
- r.on('sc',m=>{if(m.sameTab)return;const d=m.data||{};if(d.to!==myPeer())return;const go=()=>{if(d.seed!==SEED)return;chestApply(d.e,true)};if(synced)go();else setTimeout(go,4000)})};
+ r.on('cu',m=>{if(m.sameTab)return;const d=m.data||{};if(Array.isArray(d.k))for(const k of d.k)if(typeof k==='string')delete CLK[k]});
+ // v10: Truhen-Kassenbuch austauschen (nichts wird überschrieben)
+ r.on('lg',m=>{if(m.sameTab)return;const d=m.data||{};if(d.seed!==SEED||!d.e||typeof d.e!=='object')return;for(const k in d.e)delete CLK[k];lgMerge(d.e)});
+ r.on('hi',m=>{if(m.sameTab||!m.data||m.data.to!==myPeer()||!synced)return;setTimeout(()=>{lgSettleAll();net('ls',{to:m.peer,e:lgPack(),seed:SEED})},1500)});
+ r.on('ls',m=>{if(m.sameTab)return;const d=m.data||{};if(d.to!==myPeer())return;let tries=0;const go=()=>{if(!synced&&tries++<10){setTimeout(go,2000);return}if(d.seed!==SEED)return;lgMerge(d.e);lgSettleAll();net('lg',{e:lgPack(),seed:SEED})};go()})};
 // Truhen, die ein Spieler gebaut hat (stehen in den Welt-Änderungen), bekommen keine Zufalls-Beute – nur Truhen aus der Welt-Erzeugung
 const _ensureChest9=ensureChest;
 ensureChest=function(k){if(!CONT[k]){const p=ckParse(k);if(p&&p.d===DIM){const m=EDS[DIM].get(ck(p.x>>4,p.z>>4));if(m&&m.get((p.y*16+(p.z&15))*16+(p.x&15))===48){CONT[k]={type:'chest',s:new Array(27).fill(null)};return}}}return _ensureChest9(k)};
+
+</script>
+<script>/* js/v10.js */
+// ===== Blockhelden 10 – Nichts geht mehr verloren =====
+// 1) Truhen-Kassenbuch: Jedes Gerät schreibt nur auf, was ES hineingelegt und herausgenommen hat.
+//    Beim Zusammenführen wird nichts überschrieben – der Inhalt ist immer: alles Hineingelegte minus alles Herausgenommene.
+// 2) Helden-Rucksack: Inventar, Sterne, Lernstand und Fundbüro werden bei jedem Speichern extra gesichert.
+//    Wer die App in der Welt eines Freundes schließt, hat beim nächsten Start trotzdem alle Sachen.
+// 3) Zeiten für die gemeinsame Welt kommen von der Server-Uhr (falsch gestellte Tablet-Uhren stören nicht mehr).
+
+function nowT(){try{if(typeof ON!=='undefined'&&ON.db&&typeof srvNow==='function')return srvNow()}catch(e){}return Date.now()}
+const LGW=(()=>{let w=null;try{w=localStorage.getItem('bh10-w')}catch(e){}if(!w||!/^[a-z0-9]{6,12}$/.test(w)){w=Math.random().toString(36).slice(2,10);try{localStorage.setItem('bh10-w',w)}catch(e){}}return w})();
+let LGM=false;// gerade beim Zusammenführen: Änderungen gehören nicht diesem Gerät
+const LGQ=new Set(),LGD=new Set();// Truhen, die nach dem Schließen neu sortiert werden / an die anderen geschickt werden
+
+function lgKey(q){const o=okStack(q);if(!o)return null;delete o.c;return JSON.stringify(o)}
+function lgCount(s){const m={};for(const q of s||[]){if(!q)continue;const k=lgKey(q);if(k===null)continue;m[k]=(m[k]||0)+Math.min(q.c,maxOf(q.id))}return m}
+function lgAll(){if(!G.lg||typeof G.lg!=='object')G.lg={};return G.lg}
+function lgOpenKeys(){if(!ui||ui.kind!=='chest'||!ui.key)return[];if(ui.key==='_big')return CONT._big&&CONT._big.keys?CONT._big.keys:[];return ui.key[0]==='_'?[]:[ui.key]}
+const lgIsOpen=k=>lgOpenKeys().includes(k);
+const lgAdd=(o,w,k,n)=>{o[w]=o[w]||{};o[w][k]=(o[w][k]||0)+n};
+function lgTotal(L){const t={};for(const w in L.a||{})for(const k in L.a[w])t[k]=(t[k]||0)+(+L.a[w][k]||0);for(const w in L.r||{})for(const k in L.r[w])t[k]=(t[k]||0)-(+L.r[w][k]||0);for(const k in t)if(!(t[k]>0))delete t[k];return t}
+
+// Was hat dieses Gerät seit dem letzten Mal an der Truhe geändert? -> ins Kassenbuch
+function lgSettle(k,gone){const A=lgAll();let L=A[k];const c=CONT[k];
+ if(!gone){if(!c||c.type!=='chest'||!Array.isArray(c.s)){if(L&&L.v&&Object.keys(L.v).length)L.v={};return false}if(lgIsOpen(k))return false}
+ const now=gone?{}:lgCount(c.s);
+ if(!L){if(gone)return false;A[k]={a:{'0':now},r:{},v:now};return Object.keys(now).length>0}
+ const v=L.v||{};let ch=false;L.a=L.a||{};L.r=L.r||{};
+ for(const key of new Set(Object.keys(now).concat(Object.keys(v)))){const d=(now[key]||0)-(v[key]||0);if(!d)continue;ch=true;if(d>0)lgAdd(L.a,LGW,key,d);else lgAdd(L.r,LGW,key,-d)}
+ L.v=now;if(ch)LGD.add(k);return ch}
+function lgSettleAll(){for(const k in CONT){if(k[0]==='_')continue;const c=CONT[k];if(c&&c.type==='chest'&&ckParse(k))lgSettle(k)}}
+// Truhe wurde hier abgebaut oder eingepackt: alles darin hat dieses Gerät herausgenommen
+function lgGone(k){if(LGM||!ckParse(k))return;try{lgSettle(k);if(lgSettle(k,true))lgSoon()}catch(e){}}
+
+// Truhe so einräumen, wie es das Kassenbuch sagt (eigene Ordnung bleibt, nur Mengen ändern sich)
+function lgLayout(k){const L=lgAll()[k];if(!L)return false;if(lgIsOpen(k)){LGQ.add(k);return false}const p=ckParse(k);if(!p)return false;
+ let c=CONT[k];
+ if(!c){let here=false;if(p.d===DIM)here=getB(p.x,p.y,p.z)===48;else{const m=EDS[p.d]&&EDS[p.d].get(ck(p.x>>4,p.z>>4));here=!!m&&m.get((p.y*16+(p.z&15))*16+(p.x&15))===48}
+  if(!here)return false;c=CONT[k]={type:'chest',s:new Array(27).fill(null)}}
+ if(c.type!=='chest')return false;if(!Array.isArray(c.s))c.s=new Array(27).fill(null);while(c.s.length<27)c.s.push(null);
+ const T=lgTotal(L),cur=lgCount(c.s);let ch=false;const over=[];
+ for(const key in cur){let x=cur[key]-(T[key]||0);if(x<=0)continue;ch=true;for(let i=c.s.length-1;i>=0&&x>0;i--){const q=c.s[i];if(!q||lgKey(q)!==key)continue;const t=Math.min(q.c,x);q.c-=t;x-=t;if(!q.c)c.s[i]=null}}
+ for(const key in T){let x=T[key]-(cur[key]||0);if(x<=0)continue;ch=true;let tp;try{tp=JSON.parse(key)}catch(e){continue}if(!IT[tp.id])continue;const mx=maxOf(tp.id),plain=plainKey(tp)!==null;
+  if(plain)for(const q of c.s){if(x<=0)break;if(q&&lgKey(q)===key&&q.c<mx){const t=Math.min(mx-q.c,x);q.c+=t;x-=t}}
+  for(let i=0;i<c.s.length&&x>0;i++)if(!c.s[i]){const t=Math.min(mx,x);c.s[i]=okStack(Object.assign({},tp,{c:t}));x-=t}
+  while(x>0){const t=Math.min(mx,x);over.push(okStack(Object.assign({},tp,{c:t})));x-=t}}
+ L.v=T;// was nicht hineinpasst, kommt ins Fundbüro – das zählt als von diesem Gerät herausgenommen
+ if(over.length&&started){G.lost=Array.isArray(G.lost)?G.lost:[];for(const st of over)if(st)lostPush(G.lost,st);lostHud();toast('📦 Eine Truhe war zu voll – der Rest liegt im Fundbüro.')}
+ if(over.length)lgSettle(k);return ch}
+
+// Kassenbuch von einem Freund (oder aus dem Konto) dazunehmen: immer den größeren Stand je Gerät nehmen
+function lgMergeOne(k,R){if(!R||typeof R!=='object'||!ckParse(k))return false;lgSettle(k);const A=lgAll();const L=A[k]||(A[k]={a:{},r:{},v:null});let ch=false;
+ for(const side of['a','r']){const src=R[side];if(!src||typeof src!=='object')continue;L[side]=L[side]||{};
+  for(const w in src){if(typeof w!=='string'||w.length>40)continue;const sw=src[w];if(!sw||typeof sw!=='object')continue;L[side][w]=L[side][w]||{};
+   for(const key in sw){const n=Math.floor(+sw[key]);if(!(n>0)||n>1e7||key.length>400)continue;if((L[side][w][key]||0)<n){L[side][w][key]=n;ch=true}}}}
+ if(!L.v){const c=CONT[k];L.v=c&&c.type==='chest'?lgCount(c.s):{}}
+ return ch}
+function lgMerge(e){let n=0;const prev=LGM;LGM=true;try{lgSettleAll();for(const k in e||{}){if(lgMergeOne(k,e[k])){if(lgLayout(k))n++}}}finally{LGM=prev}
+ if(n&&ui&&ui.kind==='chest')renderUI();return n}
+function lgPack(keys){const A=lgAll(),o={};for(const k of keys||Object.keys(A)){const L=A[k];if(L)o[k]={a:L.a||{},r:L.r||{}}}return o}
+// alte Truhen-Daten (bis Version 9): Inhalt zählt als Grundbestand
+function lgFromLegacy(c){const o={};for(const k in c||{}){const e=c[k];if(e&&Array.isArray(e.s)&&ckParse(k))o[k]={a:{'0':lgCount(e.s.map(q=>okStack(q)))},r:{}}}return o}
+
+// an die Freunde schicken
+let lgT=0;
+function lgSoon(){lgT=Math.min(lgT||1e15,performance.now()+800)}
+function lgFlush(){lgSettleAll();if(!LGD.size)return;const keys=[...LGD];LGD.clear();if(typeof room!=='undefined'&&room&&synced)net('lg',{e:lgPack(keys),seed:SEED});try{if(cwRid())cwSoon(3000)}catch(e){}}
+setInterval(()=>{try{if(!started)return;if(lgT&&performance.now()>=lgT){lgT=0;lgFlush()}else if(!lgT&&!ui){lgSettleAll();if(LGD.size)lgSoon()}}catch(e){}},1000);
+
+// ---------- Helden-Rucksack (Inventar & Co.) bei jedem Speichern extra sichern ----------
+const hkey=n=>'bh10-hero-'+n;
+function heroSave(){try{if(!started||typeof heroPack!=='function')return;const ss=slotSeed();const hs=ss===null?SEED:ss;localStorage.setItem(hkey(SLOT),JSON.stringify({t:Date.now(),hs,hv:SEED!==hs?1:0,h:heroPack()}))}catch(e){}}
+function heroLoad(n){try{const o=JSON.parse(localStorage.getItem(hkey(n))||'null');return o&&o.h&&typeof o.t==='number'?o:null}catch(e){return null}}
+let heroBusy=false;
+
+// ---------- Haken in das bestehende Spiel ----------
+const _saveGame10=saveGame;saveGame=function(manual){try{if(started){lgSettleAll()}}catch(e){}_saveGame10(manual);heroSave()};
+const _applySave10=applySave;applySave=function(s){_applySave10(s);LGQ.clear();LGD.clear();
+heroCheck(s)};
+// Nach dem Laden des eigenen Spielstands: Wurde die App zuletzt in der Welt eines Freundes geschlossen, kommen Inventar & Co. aus dem Helden-Rucksack
+function heroCheck(s){try{if(heroBusy||!s)return false;const H=heroLoad(SLOT),I=slotInfo(SLOT).last;if(!H||!H.hv||!I||I.seed!==s.seed||H.hs!==s.seed||SEED!==s.seed)return false;if(!(H.t>(+s.t||0)+1500))return false;
+ heroUnpack(H.h);try{lostHud()}catch(e){}setTimeout(()=>{try{toast('🎒 Deine Sachen aus der Welt deines Freundes sind wieder da!')}catch(e){}},2500);return true}catch(e){return false}}
+if(typeof visitSwitch==='function'){const _vs10=visitSwitch;visitSwitch=function(f){heroBusy=true;try{_vs10(f)}finally{heroBusy=false}}}
+if(typeof heroPack==='function'){const _hp10=heroPack;heroPack=function(){const h=_hp10();try{h.g.lost=lostSnap()}catch(e){}return h};
+ const _hu10=heroUnpack;heroUnpack=function(h){_hu10(h);try{if(h&&h.g&&Array.isArray(h.g.lost))G.lost=h.g.lost.map(q=>okStack(q)).filter(Boolean);lostHud()}catch(e){}}}
+const _closeUI10=closeUI;closeUI=function(){const ks=lgOpenKeys().slice();_closeUI10();if(!ks.length)return;
+ try{for(const k of ks)lgSettle(k);const q=[...LGQ];LGQ.clear();LGM=true;try{for(const k of q)lgLayout(k)}finally{LGM=false}lgFlush();lgSaveSoon()}catch(e){}};
+let lgSvT=0;function lgSaveSoon(){const n=performance.now();if(n-lgSvT<4000)return;lgSvT=n;setTimeout(()=>{try{if(started)saveGame(false)}catch(e){}},300)}
+const _ensureChest10=ensureChest;ensureChest=function(k){const had=!!CONT[k];if(!had&&lgAll()[k]){CONT[k]={type:'chest',s:new Array(27).fill(null)};const p=LGM;LGM=true;try{lgLayout(k)}finally{LGM=p}return}return _ensureChest10(k)};
+addEventListener('pagehide',()=>{try{if(started)saveGame(false)}catch(e){}});
+try{if(started){const I=slotInfo(SLOT).last;if(I&&I.seed===SEED)heroCheck(I)}}catch(e){}
+if(typeof leaveRoom==='function'){const _lr10=leaveRoom;leaveRoom=async function(g){heroBusy=true;try{return await _lr10(g)}finally{heroBusy=false}}}
+
+// ---------- Wunschperlen: verlorene Perlen kommen an ihren Platz zurück, Radar sagt, wo die eigenen Perlen sind ----------
+function orbWhere(i){const id=450+i,has=a=>(a||[]).some(q=>q&&(q.id===id||(Array.isArray(q.x)&&q.x.some(r=>r&&r.id===id))));
+ if(has(inv)||(typeof cursor!=='undefined'&&has([cursor]))||(typeof grid!=='undefined'&&has(grid)))return'inv';
+ for(const k in CONT){const c=CONT[k];if(c&&c.type==='chest'&&has(c.s))return k==='_bag'?'inv':'chest'}
+ if(has(G.lost))return'lost';if(ITEMS.some(it=>it.id===id))return'ground';return null}
+function orbRescue(quiet){if(!started||typeof orbTaken!=='function'||CINE)return 0;let back=[];
+ for(let i=0;i<7;i++)if(orbTaken(i)&&!orbWhere(i)){G.orbTaken=(G.orbTaken|0)&~(1<<i);back.push(i)}
+ if(!back.length)return 0;try{carveLoaded()}catch(e){}
+ if(!quiet){const nm=back.map(i=>ORBS[i][0]+(i===1||i===5?'-':' ')+'Wunschperle').join(', ');
+  setTimeout(()=>{toast('✨ '+nm+' war verloren gegangen – sie ist an ihren Platz zurückgekehrt! Nimm das Perlen-Radar in die Hand.');speak(nm+' ist an ihren Platz zurückgekehrt. Such sie mit dem Perlen-Radar!')},1500)}
+ return back.length}
+const _applySave10o=applySave;applySave=function(s){_applySave10o(s);setTimeout(()=>{try{orbRescue()}catch(e){}},3000)};
+setTimeout(()=>{try{orbRescue()}catch(e){}},6000);
+let orbChkT=0;
+const _radarTick10=radarTick;radarTick=function(dt){_radarTick10(dt);try{const s=inv[sel];if(!(s&&s.id===485)||!playing||ui||CINE)return;
+ orbChkT-=dt;if(orbChkT<=0){orbChkT=20;orbRescue()}
+ const mine=[0,1,2,3,4,5,6].filter(i=>orbTaken(i)),held=mine.filter(i=>orbWhere(i)==='inv').length,box=mine.filter(i=>orbWhere(i)==='chest'),fb=mine.filter(i=>orbWhere(i)==='lost');
+ let t=$('radw').textContent+' · Du hast '+held+'/7';if(box.length)t+=' · In Truhen: '+box.map(i=>ORBS[i][0]).join(', ');if(fb.length)t+=' · Im Fundbüro: '+fb.map(i=>ORBS[i][0]).join(', ');
+ if(held>=7)t+=' · ✨ Alle 7! Nimm eine Perle in die Hand und benutze sie.';else if(held+box.length+fb.length>=7)t+=' · Hol alle Perlen ins Inventar!';
+ $('radw').textContent=t}catch(e){}};
 
 </script>
 <style>
