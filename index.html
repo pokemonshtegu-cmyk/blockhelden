@@ -290,7 +290,7 @@ h1{font:400 clamp(40px,9vw,68px)/1.05 "Russo One",sans-serif;margin:0 0 4px;colo
 <div class="mrow"><button class="bt" id="saveB">Jetzt speichern</button><button class="bt" id="cloudB" style="display:none">Neueren Cloud-Spielstand laden</button><button class="bt" id="eday" style="display:none">☀️ Ewiger Tag</button><button class="bt" id="redrawB">🔄 Welt neu zeichnen</button><button class="bt" id="lostB" style="display:none">📦 Fundbüro</button><button class="bt" id="homeB" style="display:none">🏠 Nach Hause</button></div>
 <div class="mrow"><button class="bt" id="expB">⬇️ Spielstand als Datei sichern</button><button class="bt" id="impB">⬆️ Spielstand-Datei laden</button><input type="file" id="impF" accept=".json,application/json" hidden></div>
 <p class="note" id="savest">Noch nicht gespeichert</p>
-<p class="note vlab">Blockhelden Version 12 · 25.12.2026</p>
+<p class="note vlab">Blockhelden Version 12.1 · 25.12.2026</p>
 <details class="set"><summary>Einstellungen</summary>
 <div class="opts">
  <div class="opt"><span>Spielmodus</span><div class="seg"><button data-o="mode:surv">Überleben</button><button data-o="mode:crea">Kreativ</button></div></div>
@@ -4476,7 +4476,7 @@ const LOGK='bh12-log';let LOGB=[];try{LOGB=JSON.parse(localStorage.getItem(LOGK)
 let logSvT=0;
 function blog(k,m){try{LOGB.push({t:Date.now(),k:String(k).slice(0,12),m:String(m==null?'':m).slice(0,220)});if(LOGB.length>400)LOGB.splice(0,LOGB.length-400);
  const n=performance.now();if(n-logSvT>1500||k==='err'||k==='hide'){logSvT=n;localStorage.setItem(LOGK,JSON.stringify(LOGB))}}catch(e){}}
-blog('start','Spiel geladen · Version 12 · '+(navigator.userAgent||'').replace(/\s+/g,' ').slice(0,120));
+blog('start','Spiel geladen · Version 12.1 · '+(navigator.userAgent||'').replace(/\s+/g,' ').slice(0,120));
 addEventListener('error',e=>blog('err',(e.message||'Fehler')+' @'+((e.filename||'').split('/').pop())+':'+(e.lineno||0)));
 addEventListener('unhandledrejection',e=>blog('err','Promise: '+((e.reason&&(e.reason.message||e.reason.code))||e.reason||'?')));
 document.addEventListener('visibilitychange',()=>blog(document.hidden?'hide':'show',document.hidden?'App im Hintergrund':'App wieder vorne'+(typeof room!=='undefined'&&room?' · im Raum':'')));
@@ -4758,19 +4758,19 @@ function fdTasks(seed,n,kl){const R=sRand(seed),pk=a=>a[Math.floor(R()*a.length)
  return out.map(t=>{const o=t.c.map(String);for(let i=o.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[o[i],o[j]]=[o[j],o[i]]}t.c=o;return t})}
 let FD=null;
 function fdUI(){let el=$('fduel');if(!el){el=document.createElement('div');el.id='fduel';el.className='ov hide';document.body.appendChild(el)}return el}
-function fdRender(){const el=fdUI(),D=FD;if(!D){el.classList.add('hide');return}el.classList.remove('hide');const nm=esc(D.nm);
+function fdRender(){const el=fdUI(),D=FD;if(!D){el.classList.add('hide');return}el.classList.remove('hide');el.classList.toggle('arena',D.k==='arena'&&!D.end);const nm=esc(D.nm);
  let body='';if(D.k==='learn'){const t=D.ts[D.i];if(D.end)body=fdEndHTML();else body=`<div class="fdq">${t.q}</div><div class="answers">${t.c.map(c=>`<button class="ans wide sqa${D.mine&&D.mine.v===c?(D.mine.ok?' right':' wrong'):''}" data-fd="${esc(c)}"${D.mine?' disabled':''}>${esc(c)}</button>`).join('')}</div><p class="fdw">${D.mine?(D.oth[D.i]?'':'Warte auf '+nm+' …'):'⏱️ '+Math.max(0,Math.ceil(12-(performance.now()-D.t0)/1000))+' s'}</p>`}
- else body=D.end?fdEndHTML():`<p class="fdq">🎯 Triff ${nm} mit deinem Ki-Blast! Wer zuerst 5 Treffer hat, gewinnt. Niemand verliert Herzen.</p><p class="fdw">⏱️ ${Math.max(0,Math.ceil(60-(performance.now()-D.t0)/1000))} s</p>`;
+ else body=D.end?fdEndHTML():`<p class="fdq">Triff ${nm} mit dem Blast! Zuerst 5 Treffer gewinnt.</p><p class="fdw">⏱️ ${Math.max(0,Math.ceil(60-(performance.now()-D.t0)/1000))} s</p>`;
  el.innerHTML=`<div class="fdc"><div class="fdh"><b>${D.k==='learn'?'⚔️ Lern-Duell':'🎯 Trainingskampf'}</b><span class="sp"></span><span class="fds">Du <b>${D.me}</b> : <b>${D.ot}</b> ${nm}</span>${D.end?'':`<span class="chip">${D.k==='learn'?'Runde '+(D.i+1)+'/'+D.ts.length:''}</span>`}</div>${body}</div>`}
 function fdEndHTML(){const D=FD,win=D.me>D.ot,tie=D.me===D.ot;return`<div class="cel"><div class="big">${tie?'🤝':win?'🏆':'💪'}</div><h2>${tie?'Unentschieden!':win?'Du hast gewonnen!':esc(D.nm)+' hat gewonnen!'}</h2>
  <p>Ihr bekommt beide etwas: ${win?'+3':'+2'} Sterne und <b>💛 Freundschaft</b> mit ${esc(D.nm)}: Level ${frLv(D.uid)}.</p><button class="bt big pri" data-fd-x="1">Fertig</button></div>`}
 function fdStart(o){const r=remotes.get(o.peer);FD={k:o.k,peer:o.peer,nm:o.nm||(r&&r.nm)||'Freund',uid:o.uid||(r&&r.uid)||'',me:0,ot:0,i:0,t0:performance.now(),oth:{},mine:null,ts:o.k==='learn'?fdTasks(o.seed>>>0,5,Math.min(klasse(),o.kl||9)):null};
- blog('duell',(o.k==='learn'?'Lern-Duell':'Trainingskampf')+' mit '+FD.nm);releaseInput();unlockPointer();fdRender();if(FD.ts)speak(FD.ts[0].say,{force:1})}
+ blog('duell',(o.k==='learn'?'Lern-Duell':'Trainingskampf')+' mit '+FD.nm);if(FD.ts){releaseInput();unlockPointer()}fdRender();if(FD.ts)speak(FD.ts[0].say,{force:1})}
 function fdAnswer(v){const D=FD;if(!D||D.k!=='learn'||D.mine||D.end)return;const t=D.ts[D.i],ok=v===t.a,ms=Math.round(performance.now()-D.t0);D.mine={v,ok,ms};sfx(ok?'star':'wrong');net('fr',{to:D.peer,i:D.i,ok,ms});fdRound();fdRender()}
 function fdRound(){const D=FD;if(!D||!D.mine)return;const o=D.oth[D.i];if(!o)return;const m=D.mine,meWin=m.ok&&(!o.ok||m.ms<=o.ms),otWin=o.ok&&(!m.ok||o.ms<m.ms);if(meWin)D.me++;else if(otWin)D.ot++;
  const msg=meWin?'Du warst schneller! ⚡':otWin?esc(D.nm)+' war schneller.':'Keiner hatte recht.';toast(msg);
  setTimeout(()=>{if(FD!==D)return;D.i++;D.mine=null;D.t0=performance.now();if(D.i>=D.ts.length)fdEnd();else{fdRender();speak(D.ts[D.i].say,{force:1})}},1400)}
-function fdEnd(){const D=FD;if(!D||D.end)return;D.end=true;const win=D.me>D.ot;P.stars+=win?3:2;frAdd(D.uid,win?2:2);sfx(win?'win':'star');blog('duell',`Ende ${D.me}:${D.ot}`);fdRender();try{saveGame(false)}catch(e){}}
+function fdEnd(){const D=FD;if(!D||D.end)return;D.end=true;const win=D.me>D.ot;if(D.k==='arena'){releaseInput();unlockPointer()}P.stars+=win?3:2;frAdd(D.uid,win?2:2);sfx(win?'win':'star');blog('duell',`Ende ${D.me}:${D.ot}`);fdRender();try{saveGame(false)}catch(e){}}
 setInterval(()=>{const D=FD;if(!D||D.end)return;const el=performance.now()-D.t0;if(D.k==='learn'){if(!D.mine&&el>12000)fdAnswer('__zeit__');else if(D.mine&&!D.oth[D.i]&&el>16000){D.oth[D.i]={ok:false,ms:99999};fdRound()}else fdRender()}else{if(el>60000)fdEnd();else fdRender()}},500);
 document.addEventListener('click',e=>{const a=e.target.closest('[data-fd]');if(a){e.stopPropagation();fdAnswer(a.dataset.fd);return}if(e.target.closest('[data-fd-x]')){e.stopPropagation();FD=null;fdRender();lockPointer()}},true);
 // Treffer im Trainingskampf: eigener Blast trifft den Freund (keine Herzen)
@@ -5037,7 +5037,7 @@ ACH.push(['🎓','Lern-Level 25','Bestehe viele Prüfungen bei Lehrerin Lena.',(
 #kulbar{position:fixed;left:50%;transform:translateX(-50%);top:max(100px,calc(env(safe-area-inset-top) + 92px));width:min(420px,70vw);text-align:center;font-weight:800;font-size:14px;text-shadow:0 1px 2px #000;pointer-events:none;z-index:3;color:#fff}
 #kulbar span{display:block;height:12px;border-radius:6px;background:rgba(0,0,0,.5);border:2px solid #000;overflow:hidden;margin-top:3px}#kulbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#3a8a3a,#b8e83a)}
 .fwarn{background:#fff3c4;color:#3a2a10;border-radius:12px;padding:10px;margin:0 0 10px}.fwarn .bt{margin-top:6px}
-#fduel{z-index:8}.fdc{background:#fffaf0;color:#2a2440;border-radius:20px;border:4px solid var(--acc);width:min(560px,100%);max-height:100%;overflow:auto;padding:16px}
+#fduel{z-index:8}#fduel.arena{background:none;pointer-events:none;align-items:flex-start;padding-top:calc(max(8px,env(safe-area-inset-top)) + 92px)}#fduel.arena .fdc{width:auto;max-width:min(440px,70vw);padding:6px 14px;text-align:center;background:rgba(255,250,240,.9)}#fduel.arena .fdh{justify-content:center;gap:12px}#fduel.arena .fdh .sp,#fduel.arena .fdh .chip{display:none}#fduel.arena p{margin:2px 0;font-size:13px}.fdc{background:#fffaf0;color:#2a2440;border-radius:20px;border:4px solid var(--acc);width:min(560px,100%);max-height:100%;overflow:auto;padding:16px}
 .fdh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fdh .sp{flex:1}.fds{font-size:18px}.fdq{font-size:20px;text-align:center;margin:10px 0}.fdw{text-align:center;opacity:.8;margin:4px 0}
 .lvbar{display:inline-block;width:110px;height:12px;border-radius:6px;background:#eee3c8;border:2px solid #d8c8a0;overflow:hidden;vertical-align:middle;margin:0 6px}.lvbar i{display:block;height:100%;background:linear-gradient(90deg,#2a9d55,#8ad83a)}
 .exam{text-align:center}.exam .big{font-size:64px}
