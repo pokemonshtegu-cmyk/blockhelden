@@ -290,7 +290,7 @@ h1{font:400 clamp(40px,9vw,68px)/1.05 "Russo One",sans-serif;margin:0 0 4px;colo
 <div class="mrow"><button class="bt" id="saveB">Jetzt speichern</button><button class="bt" id="cloudB" style="display:none">Neueren Cloud-Spielstand laden</button><button class="bt" id="eday" style="display:none">☀️ Ewiger Tag</button><button class="bt" id="redrawB">🔄 Welt neu zeichnen</button><button class="bt" id="lostB" style="display:none">📦 Fundbüro</button><button class="bt" id="homeB" style="display:none">🏠 Nach Hause</button></div>
 <div class="mrow"><button class="bt" id="expB">⬇️ Spielstand als Datei sichern</button><button class="bt" id="impB">⬆️ Spielstand-Datei laden</button><input type="file" id="impF" accept=".json,application/json" hidden></div>
 <p class="note" id="savest">Noch nicht gespeichert</p>
-<p class="note vlab">Blockhelden Version 12.1 · 25.12.2026</p>
+<p class="note vlab">Blockhelden Version 12.2 · 25.12.2026</p>
 <details class="set"><summary>Einstellungen</summary>
 <div class="opts">
  <div class="opt"><span>Spielmodus</span><div class="seg"><button data-o="mode:surv">Überleben</button><button data-o="mode:crea">Kreativ</button></div></div>
@@ -1395,7 +1395,7 @@ function updProj(dt){for(let i=PROJ.length-1;i>=0;i--){const p=PROJ[i];p.life-=d
    if(!boom)for(const m of MOBS){if(m.def.villager||m.def.pet)continue;if(Math.hypot(p.x-m.x,p.y-(m.y+m.def.h/2),p.z-m.z)<m.def.w+.6){boom=true;break}}
    if(!boom&&DRG&&p.own){if(hitCrystal(p.x,p.y,p.z,.6))boom=true;else if(hitDragon(p.x,p.y,p.z,.5,p.br>3?14:9))boom=true}
    if(boom){if(p.own)hurtMobsAround(p.x,p.y,p.z,p.br+1.5,p.dmg||12);blastFx(p.x,p.y,p.z,p.col,p.br);killProj(i);hit=true;break}}
-  else if(p.k==='fire'){const dP=Math.hypot(p.x-P.x,p.y-(P.y+1),p.z-P.z);if(solid||dP<1.4){const r=3.5;if(P.alive&&dP<r)damagePlayer(Math.round(2+7*(1-dP/r)),'Lavadrache',{x:(P.x-p.x)/(dP||1),z:(P.z-p.z)/(dP||1)});burst(p.x,p.y,p.z,0xff6a10,40,6,.8,4);burst(p.x,p.y,p.z,0xffd23a,20,4,.6,2);sfx('boom');killProj(i);hit=true;break}}
+  else if(p.k==='fire'){const dP=Math.hypot(p.x-P.x,p.y-(P.y+1),p.z-P.z);if(solid||dP<1.4){const r=3.5;if(P.alive&&dP<r)damagePlayer(Math.round(2+7*(1-dP/r)),fireBy(),{x:(P.x-p.x)/(dP||1),z:(P.z-p.z)/(dP||1)});burst(p.x,p.y,p.z,0xff6a10,40,6,.8,4);burst(p.x,p.y,p.z,0xffd23a,20,4,.6,2);sfx('boom');killProj(i);hit=true;break}}
   else if(p.k==='bomb'){const dP=Math.hypot(p.x-P.x,p.y-(P.y+1),p.z-P.z);if(dP<1.3&&P.alive){damagePlayer(4,'Vulkan');P.fire=Math.max(P.fire,4)}if(solid||dP<1.3){burst(p.x,p.y+.5,p.z,0xff7a1a,10,4,.7,10);killProj(i);hit=true;break}}}
  if(hit)continue;p.m.position.set(p.x,p.y,p.z);if(p.k==='arrow'&&!p.stuck)p.m.lookAt(p.x+p.vx,p.y+p.vy,p.z+p.vz);if(p.k==='ki'||p.k==='fire')p.m.rotation.y+=dt*8;if(p.k==='fire')burst(p.x,p.y,p.z,0xff8a20,2,1,.4,-1);if(p.k==='bomb'&&Math.random()<.4)smokePuff(p.x,p.y,p.z)}
  for(let i=FX.length-1;i>=0;i--){const f=FX[i];f.t+=dt;const k=f.t/.4;f.m.scale.setScalar(f.r*(.4+k));f.m.material.opacity=.8*(1-k);if(k>=1){scene.remove(f.m);FX.splice(i,1)}}}
@@ -2559,6 +2559,10 @@ TALK.x.push('Hast du schon von den 8 Meistern gehört? Jeder hat einen Orden!','
 const ordHas=i=>((G.ord|0)>>i)&1;
 function ordCount(n=8){let c=0;for(let i=0;i<n;i++)c+=ordHas(i);return c}
 const stCh=()=>G.st|0;
+// Kapitel und Orden müssen zusammenpassen: Wer einen Orden schon hat, ist im Kapitel danach. Repariert auch alte Spielstände.
+// (Bis Version 12.1: Orden in der Welt eines Freundes gewonnen, App dort geschlossen – beim nächsten Start kam nur der Orden mit, das Kapitel nicht.)
+function stFix(){const von=stCh();let st=von;if(ordHas(7)&&!G.open){G.open=true;RB_OPEN=true;remeshAll()}if(st>8||(st<1&&!G.map&&!ordCount()))return false;if(st<1){st=1;G.map=true}while(st<=8&&ordHas(st-1))st++;if(st===von)return false;
+ G.st=st;setStoryGoal();storyHUD();try{blog('story',`Kapitel an die Orden angepasst: ${von} -> ${st}`)}catch(e){}if(von>=1&&ordHas(st-2))toast(`${MASTERS[st-2].e} Deinen ${MASTERS[st-2].o} hast du schon! Weiter geht es mit Kapitel ${st+1}: ${CHT[st]}.`);return true}
 // ---------- Dorfnamen ----------
 const VPRE=['Apfel','Birnen','Blumen','Sonnen','Mond','Stern','Wolken','Regen','Wind','Nebel','Moos','Pilz','Honig','Kirsch','Igel','Hasen','Fuchs','Bären','Eulen','Biber','Linden','Tannen','Rosen','Möwen'];
 const VSUF=['dorf','tal','bach','feld','berg','au','heim','see','hausen','wiese'];
@@ -2610,7 +2614,7 @@ function oleTalk(m){const T='🗺️ Opa Ole, der Kartenmacher';
  if(n<4){dlg(T,`<p>Du hast ${n} von 4 Holz. Halte einen Baum gedrückt, dann bekommst du Holz!</p>${needIco('#log',4)}`,[{t:'Okay!',c:'pri'}]);return}
  takeMatch('#log',4);G.map=true;G.st=Math.max(stCh(),1);storyHUD(true);setStoryGoal();sfx('win');const v=storyVills()[0],M=MASTERS[0];
  dlg('🗺️ Du hast die Abenteuerkarte!',`<div class="bigico">🗺️</div><p>Danke für das Holz! Hier ist deine Karte. Tippe oben auf <b>🗺️</b>, dann siehst du sie.</p><p>Die erste Meisterin heißt <b>${M.n}</b>. Sie wohnt in <b>${esc(vName(v))}</b>. 🎯 Folge dem Pfeil!</p>`,[{t:'🗺️ Karte ansehen',c:'pri',f:()=>wmOpen()},{t:'Los geht\'s!'}])}
-function masterTalk(m,i){const M=MASTERS[i],st=stCh(),T=`${M.e} ${esc(M.n)}, ${M.t}`,mq=G.mq||(G.mq={});
+function masterTalk(m,i){stFix();const M=MASTERS[i],st=stCh(),T=`${M.e} ${esc(M.n)}, ${M.t}`,mq=G.mq||(G.mq={});
  if(ordHas(i)){const b=[{t:'Tschüss',c:'pri'}];if(i===1)b.unshift({t:'⚡ Ki-Training',f:()=>meisterTalk(m)});const g=storyGoal();
   dlg(T,`<p>Du hast meinen <b>${M.o}</b> schon! ${M.e}</p><p>${esc(g.txt)}</p>`,b);return}
  if(!G.map||st<i+1){const g=storyGoal();dlg(T,`<p>${M.hi}</p><p>Für meinen Orden bist du noch nicht bereit.${g.n?` Geh zuerst zu <b>${esc(g.n)}</b>.`:''}</p>`,[{t:'Okay!',c:'pri',f:()=>{setStoryGoal();lockPointer()}}]);return}
@@ -2828,7 +2832,7 @@ function storyHUD(fresh){const mb=$('mapB'),db=$('drB');mb.style.display=G.map?'
  if(G.lumi){db.style.display='';db.textContent='🐉 '+G.lumi.n}else if(G.egg!==undefined){db.style.display='';db.textContent=`🥚 ${G.egg}/10`}else db.style.display='none'}
 // ---------- Takt ----------
 let stT=0;
-function storyTick(dt){if(!DIM){stT-=dt;if(stT<=0){stT=.5;exploreTick();placesTick()}}
+function storyTick(dt){if(!dlgOpen&&!CINE)stFix();if(!DIM){stT-=dt;if(stT<=0){stT=.5;exploreTick();placesTick()}}
  if(G.egg>=10&&!G.lumi&&!G.hatching&&!dlgOpen&&!DU&&!DF&&!ui&&!learnOpen&&!CINE)hatchDlg();
  if(stCh()===9&&G.dragon&&!dlgOpen){G.st=10;setStoryGoal();dlg('📖 Kapitel 11: Die Wunschperlen','<p>Du hast den Lavadrachen besiegt! Jetzt wartet das letzte Geheimnis:</p><p>Irgendwo sind <b>7 Wunschperlen</b> versteckt. Wer sie alle findet, darf sich etwas vom Himmelsdrachen wünschen.</p><p>Löse Rätsel an der Tafel – dann lernst du, wie man das <b>Perlen-Radar</b> baut.</p>',[{t:'Los geht\'s!',c:'pri'}])}
  if(stCh()===10&&G.wish&&!dlgOpen&&!CINE){G.st=11;G.goal=null;dlg('🏆 Du bist ein echter Blockheld!','<p>Du hast alle Abenteuer geschafft!</p><p>Aber pssst … es gibt noch Geheimnisse. Vielleicht weiß ja Opa Lumi etwas?</p>',[{t:'Juhu!',c:'pri'}])}}
@@ -4227,7 +4231,7 @@ const _closeUI10=closeUI;closeUI=function(){const ks=lgOpenKeys().slice();_close
 let lgSvT=0;function lgSaveSoon(){const n=performance.now();if(n-lgSvT<4000)return;lgSvT=n;setTimeout(()=>{try{if(started)saveGame(false)}catch(e){}},300)}
 const _ensureChest10=ensureChest;ensureChest=function(k){const had=!!CONT[k];if(!had&&lgAll()[k]){CONT[k]={type:'chest',s:new Array(27).fill(null)};const p=LGM;LGM=true;try{lgLayout(k)}finally{LGM=p}return}return _ensureChest10(k)};
 addEventListener('pagehide',()=>{try{if(started)saveGame(false)}catch(e){}});
-try{if(started){const I=slotInfo(SLOT).last;if(I&&I.seed===SEED)heroCheck(I)}}catch(e){}
+// Der erste heroCheck beim Start steht am Ende von v12d.js: Erst dann kennt heroUnpack auch Kapitel, Kräfte und Zeitreise (sonst kamen nur die Orden zurück).
 if(typeof leaveRoom==='function'){const _lr10=leaveRoom;leaveRoom=async function(g){heroBusy=true;try{return await _lr10(g)}finally{heroBusy=false}}}
 
 // ---------- Wunschperlen: verlorene Perlen kommen an ihren Platz zurück, Radar sagt, wo die eigenen Perlen sind ----------
@@ -4286,7 +4290,7 @@ const _storyGoal11=storyGoal;storyGoal=function(){const st=stCh();
 // ---------- 3) Kapitel 12 beginnt ----------
 let v11T=0;
 const _storyTick11=storyTick;storyTick=function(dt){_storyTick11(dt);try{
- if(stCh()===11&&G.wish&&!dlgOpen&&!CINE&&!DU&&!LB&&!learnOpen&&!ui){v11T+=dt;if(v11T>8){v11T=0;G.st=12;setStoryGoal();
+ if(stCh()===11&&G.wish&&!dlgOpen&&!CINE&&!DU&&!LB&&!learnOpen&&!ui&&!DRG){v11T+=dt;if(v11T>8){v11T=0;G.st=12;setStoryGoal();
   dlg('📖 Kapitel 13: Die Großmeister',`<p>Ein Brief von <b>Opa Ole</b> fliegt zu dir! ✉️</p><p>„Du hast alle Orden und den Himmelsdrachen gerufen. Aber die stärksten Meister wohnen nicht hier, sondern in den <b>anderen Welten</b>:</p><ul><li>🌋 <b>Glut</b> in der <b>Feuerwelt</b></li><li>🌙 <b>Luno</b> auf dem <b>Mond</b></li><li>🌟 <b>Stella</b> auf dem <b>Sternenplanet</b></li></ul><p>Großmeister prüfen deinen <b>Fleiß</b>: Erst musst du viele Aufgaben am Stück schaffen. Dann kommt ein schweres Duell. Wer alle 3 Großorden hat, darf gegen den <b>Schattendrachen</b> kämpfen …“</p>`,[{t:'Los geht\'s!',c:'pri'}])}}
  }catch(e){}};
 
@@ -4476,7 +4480,7 @@ const LOGK='bh12-log';let LOGB=[];try{LOGB=JSON.parse(localStorage.getItem(LOGK)
 let logSvT=0;
 function blog(k,m){try{LOGB.push({t:Date.now(),k:String(k).slice(0,12),m:String(m==null?'':m).slice(0,220)});if(LOGB.length>400)LOGB.splice(0,LOGB.length-400);
  const n=performance.now();if(n-logSvT>1500||k==='err'||k==='hide'){logSvT=n;localStorage.setItem(LOGK,JSON.stringify(LOGB))}}catch(e){}}
-blog('start','Spiel geladen · Version 12.1 · '+(navigator.userAgent||'').replace(/\s+/g,' ').slice(0,120));
+blog('start','Spiel geladen · Version 12.2 · '+(navigator.userAgent||'').replace(/\s+/g,' ').slice(0,120));
 addEventListener('error',e=>blog('err',(e.message||'Fehler')+' @'+((e.filename||'').split('/').pop())+':'+(e.lineno||0)));
 addEventListener('unhandledrejection',e=>blog('err','Promise: '+((e.reason&&(e.reason.message||e.reason.code))||e.reason||'?')));
 document.addEventListener('visibilitychange',()=>blog(document.hidden?'hide':'show',document.hidden?'App im Hintergrund':'App wieder vorne'+(typeof room!=='undefined'&&room?' · im Raum':'')));
@@ -4896,7 +4900,7 @@ function profSpot(){if(G.profAt&&G.profAt.w===SEED)return G.profAt;const s=P.spa
   const y=groundY(x+.5,z+.5,H-4),g=getB(x,y-1,z);if((g===1||g===2||g===93)&&!solidAt(x,y,z)&&!solidAt(x,y+1,z)&&!solidAt(x,y+2,z)&&Math.abs(y-(s.y||y))<=4&&!liqAt(x+.5,y+.2,z+.5)){G.profAt={x,z,w:SEED};return G.profAt}}
  G.profAt={x:sx+5,z:sz+5,w:SEED};return G.profAt}
 const _sg12=storyGoal;storyGoal=function(){const st=stCh(),T=TR();
- if(st===15){const ps=profSpot();if((T.q|0)<2)return{c:15,t:CHT[15],txt:'Professor Arbër wartet bei deinem Zuhause. Er hat eine Zeitmaschine erfunden!',x:ps.x+.5,z:ps.z+.5,n:'Professor Arbër'};return{c:15,t:CHT[15],txt:'Nimm die Zeitmaschine in die Hand und benutze sie. Reise zu den Dardanern!'}}
+ if(st===15){const ps=profSpot();if((T.q|0)<2||(!countItem(289)&&!creativeMode()))return{c:15,t:CHT[15],txt:'Professor Arbër wartet bei deinem Zuhause. Er hat eine Zeitmaschine erfunden!',x:ps.x+.5,z:ps.z+.5,n:'Professor Arbër'};return{c:15,t:CHT[15],txt:'Nimm die Zeitmaschine in die Hand und benutze sie. Reise zu den Dardanern!'}}
  if(st===16){if(DIM!==4)return{c:16,t:CHT[16],txt:countItem(290)||creativeMode()?'Nimm die Zeitmaschine in die Hand und reise nach Dardania.':'Bestehe eine Prüfung bei Lehrerin Lena. Dann bekommst du Zeitstaub für die Zeitmaschine.'};const g=dTarget();return{c:16,t:CHT[16],txt:g?g.txt:'Erkunde Dardania!'}}
  if(st>=17)return{c:17,t:CHT[17],txt:'Du bist der Dragua von Dardania! Bald kann die Zeitmaschine noch weiter reisen … (Skanderbeg kommt bald)'};
  return _sg12()};
@@ -4912,18 +4916,19 @@ function dGoal(force){if(DIM!==4)return;if(G.goal&&G.goal.fr&&!force)return;cons
 {const _ssg=setStoryGoal;setStoryGoal=function(){if(DIM===4){dGoal(true);return}_ssg()}}
 let profMob=null,trT=0;
 function trTick(dt){trT+=dt;const st=stCh(),T=TR();
- if(st===14&&!dlgOpen&&!CINE&&!DU&&!LB&&!learnOpen&&!ui&&DIM===0){if(trT>10){trT=0;G.st=15;setStoryGoal();
+ if(st===14&&!dlgOpen&&!CINE&&!DU&&!LB&&!learnOpen&&!ui&&!DRG&&DIM===0){if(trT>10){trT=0;G.st=15;setStoryGoal();
   dlg('📖 Kapitel 16: Die Zeitmaschine',`<p>Ein Brief von <b>Professor Arbër</b> ⏳:</p><p>„Lieber Held! Du hast den Schattendrachen besiegt. Jetzt brauche ich deine Hilfe: Ich habe eine <b>Zeitmaschine</b> gebaut! Mit ihr können wir sehen, wie die Vorfahren der Albaner gelebt haben. Komm zu mir – ich warte bei deinem Zuhause.“</p>`,[{t:'Los geht\'s!',c:'pri'}]);blog('story','Kapitel 16 Zeitmaschine')}}
  if(profMob&&(!MOBS.includes(profMob)||DIM!==0)){if(MOBS.includes(profMob))removeMob(profMob);profMob=null}
  if(st>=15&&DIM===0&&!profMob){const s=profSpot();if(Math.hypot(s.x-P.x,s.z-P.z)<60&&CH.get(ck(s.x>>4,s.z>>4))){profMob=spawnMob('dorf',s.x+.5,groundY(s.x+.5,s.z+.5,H-4)+.05,s.z+.5,{prof:'dd_prof',name:'Professor Arbër',home:{x:s.x+.5,z:s.z+.5}})}}
  if(DIM===4){dPeopleTick(dt);if(T.dragua){P.ki=Math.max(P.ki,kiMax()*.5)}if(st===15){G.st=16}dGoal()}
- if(DIM===4&&(T.q|0)===7)kulTick(dt);else{if(KUL&&(!MOBS.includes(KUL)||DIM!==4))KUL=null;kulBar()}}
+ if(st>=15&&st<17&&(T.q|0)>=9&&DIM===0){G.st=17;setStoryGoal()} // Dardania schon mit einem Freund geschafft
+ kulTick(dt)}
 setInterval(()=>{try{if(started&&playing)trTick(.5)}catch(e){blog('err','Zeitreise: '+e.message)}},500);
 // Zeitmaschine benutzen
 {const _su=sysUseItem;sysUseItem=function(s,itm,hb){if(s&&s.id===289){timeOpen();return true}return _su(s,itm,hb)}}
 function timeOpen(){if(DIM===4){dlg('⏳ Zeitmaschine','<p>Zurück in die Gegenwart?</p>',[{t:'🏠 Ja, nach Hause',c:'pri',f:()=>timeGo(0)},{t:'Noch bleiben'}]);return}
  if(DIM!==0){toast('Die Zeitmaschine funktioniert nur in der Oberwelt.');return}const n=countItem(290),free=creativeMode();
- dlg('⏳ Zeitmaschine',`<p>Wohin – oder besser: <b>wann</b> – willst du reisen? Eine Reise kostet <b>1 Zeitstaub</b> ⏳ (du hast ${n}). Zeitstaub bekommst du für jede bestandene Prüfung bei Lehrerin Lena.</p>
+ dlg('⏳ Zeitmaschine',`<p>Wohin – oder besser: <b>wann</b> – willst du reisen? Eine Reise kostet <b>1 Zeitstaub</b> ⏳ (du hast ${n}). Zeitstaub bekommst du für jede bestandene Prüfung bei Lehrerin Lena.</p><p>👫 Freunde in deiner Welt können <b>kostenlos mitreisen</b>.</p>
   <div class="eras"><button class="bt big pri" data-era="dard"${n<1&&!free?' disabled':''}>🏛️ Um 360 v. Chr. – Dardania<br><small>Bei den Dardanern und König Bardhyl</small></button>
   <button class="bt big" disabled>⚔️ Um 1450 – Skanderbeg<br><small>kommt bald</small></button><button class="bt big" disabled>🦅 1912 – Albaniens Unabhängigkeit<br><small>kommt bald</small></button></div>`,[{t:'Abbrechen'}])}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-era]');if(!b)return;e.stopPropagation();if(!creativeMode()){if(countItem(290)<1){toast('Du brauchst Zeitstaub.');return}takeItem(290,1)}dlgClose();timeGo(4)},true);
@@ -4968,9 +4973,9 @@ function ddTalk(m,pr){const T=TR(),q=T.q|0,who=DPPL.find(a=>a.p===pr)||{n:m.name
   if(q===6){const b=T.besa||{};if(b.dd_lumi&&b.dd_pyll&&b.dd_mal){T.q=7;dlg(TT,`<p>Du hast alle drei Besa! Jetzt sind die Dardaner vereint. 🤝</p>${dFact('sieg')}<p>Aber hör … 🌩️ Ein Sturm! Der Fluss trocknet aus!</p>${sq('Kulshedra ka marrë ujin e lumit!','Die Kulshedra hat das Wasser des Flusses genommen!')}<p>Geh zu <b>Plaku Dardan</b>. Er weiß, was zu tun ist!</p>`,[{t:'Schnell!',c:'pri',f:()=>{const a=DPPL[0];dLastKey='';G.goal={x:a.x+.5,z:a.z+.5,n:a.n,d:4};saveGame(false);lockPointer()}}]);return}
    dlg(TT,`<p>Dir fehlen noch Besa von: ${['dd_lumi','dd_pyll','dd_mal'].filter(k=>!b[k]).map(k=>DPPL.find(a=>a.p===k).n).join(', ')}.</p>`,[{t:'Okay',c:'pri',f:back}]);return}
   if(q===7){dlg(TT,`<p>Die Kulshedra wohnt in der Höhle im Berg im Norden. ${T.dragua?'Du bist jetzt ein Dragua – du schaffst das!':'Lass dich zuerst von Plaku Dardan segnen!'}</p>`,[{t:'Okay',c:'pri',f:back}]);return}
-  if(q===8){T.q=9;G.st=Math.max(stCh(),17);G.plis=1;give(290,3);give(209,3);P.stars+=10;setStoryGoal();sfx('win');blog('story','Zeitreise Dardania geschafft');
+  if(q===8){T.q=9;if(stCh()>=15)G.st=Math.max(stCh(),17);G.plis=1;give(290,3);give(209,3);P.stars+=10;setStoryGoal();sfx('win');blog('story','Zeitreise Dardania geschafft');
    dlg('🏛️ Der Dragua von Dardania!',`${sq('Je hero i vërtetë!','Du bist ein echter Held!')}<p>König Bardhyl schenkt dir einen <b>Plis</b> – die weiße albanische Mütze. Du trägst ihn jetzt! Dazu 3 Diamanten, 3 Zeitstaub und 10 Sterne.</p>${dFact('plis')}${dFact('sprache')}${dFact('albanoi')}<p>Die Zeitmaschine kann bald noch weiter reisen … zu <b>Skanderbeg</b>!</p>`,[{t:'Juhu!',c:'pri',f:back}]);return}
-  dlg(TT,`${sq('Faleminderit, Dragua!','Danke, Dragua!')}<p>Dardania wird dich nie vergessen.</p>`,[{t:'Tschüss',c:'pri',f:back}]);return}
+  dlg(TT,`${sq('Faleminderit, Dragua!','Danke, Dragua!')}<p>Dardania wird dich nie vergessen.</p><p>Die Kulshedra schläft wieder in ihrer Höhle im Norden. Wenn du mutig bist, weck sie auf – <b>am besten zusammen mit einem Freund</b>! 👫</p>`,[{t:'⚔️ Zur Höhle!',c:'pri',f:()=>{G.goal={x:.5,z:-150.5,n:'Höhle der Kulshedra',d:4};saveGame(false);lockPointer()}},{t:'Tschüss',f:back}]);return}
  // die drei Stammesführer: Rätsel + albanisches Wort + Besa
  if(['dd_lumi','dd_pyll','dd_mal'].includes(pr)){const b=T.besa=T.besa||{};
   if(q<6){dlg(TT,`${sq('Tungjatjeta!','Hallo!')}<p>Wir wohnen hier draußen. Geh zuerst zum König.</p>`,[{t:'Okay',c:'pri',f:back}]);return}
@@ -4989,21 +4994,10 @@ function mkKul(){const g=new THREE.Group(),c=0x3a6a3a,c2=0x9ad83a,heads=[];const
  for(const sx of[-1,1]){const w=pivot(g,sx*.8,1.8,.2);mbox(2.4,.08,1.4,0x5a8a3a,sx*1.2,0,0,w);w.rotation.z=sx*.3;heads.push(null)}heads.length=0;
  for(let i=0;i<7;i++){const a=(i-3)*.32,n=pivot(g,Math.sin(a)*.9,2,1.4+Math.cos(a)*.6);mbox(.3,1.6,.3,c,0,.8,0,n);const h=pivot(n,0,1.7,0);mbox(.6,.45,.8,c,0,0,.2,h,{emissive:0x0a1a0a});mbox(.12,.12,.04,0xff3a1a,-.18,.1,.6,h,{emissive:0xff2a00});mbox(.12,.12,.04,0xff3a1a,.18,.1,.6,h,{emissive:0xff2a00});n.rotation.z=a*.8;heads.push(n)}
  g.userData={heads};const tg=tagSprite('Kulshedra','🐉 Drache der Sage');tg.position.y=5.2;g.add(tg);g.scale.setScalar(1.3);return g}
-MOBDEF.kulshedra={n:'Kulshedra',hp:420,dmg:4,spd:2,w:2.4,h:4.2,boss:1,build:mkKul,ai:kulAI,drops:[[242,2,3]]};
-let KUL=null,kulT=0,kulG=[.75,.5,.25];
-function kulAI(m,dt){m.t2=(m.t2||0)+dt;m.hurt=Math.max(0,(m.hurt||0)-dt);const cx=0,cz=-150,cy=DVH+4,a=m.t2*.35;m.x=cx+Math.cos(a)*7;m.z=cz+Math.sin(a)*7;m.y=cy+Math.sin(m.t2*1.3)*1.2;m.yaw=a+Math.PI;
- const u=m.g.userData;u.heads.forEach((n,i)=>{n.rotation.x=Math.sin(m.t2*2+i)*.25});m.cd=(m.cd||2)-dt;
- const d=Math.hypot(P.x-m.x,P.z-m.z);if(m.cd<=0&&d<30&&!dlgOpen&&P.alive){m.cd=Math.max(1.1,2.6-(1-m.hp/m.def.hp)*1.3);const dx=P.x-m.x,dy=P.y+1-(m.y+3),dz=P.z-m.z,l=Math.hypot(dx,dy,dz)||1;fireball(m.x,m.y+3,m.z,dx/l*14,dy/l*14,dz/l*14);sfx('blast')}
- m.g.position.set(m.x,m.y,m.z);m.g.rotation.y=m.yaw;return true}
-function kulBar(){let el=$('kulbar');if(!el){el=document.createElement('div');el.id='kulbar';el.innerHTML='<b>🐉 Kulshedra</b><span><i></i></span>';document.body.appendChild(el)}if(!KUL||!MOBS.includes(KUL)){el.style.display='none';return}el.style.display='';el.querySelector('i').style.width=Math.max(0,KUL.hp/KUL.def.hp*100)+'%'}
-function kulTick(dt){const d=Math.hypot(P.x,P.z+150);if(!KUL&&d<34&&CH.get(ck(0,-150>>4))){KUL=spawnMob('kulshedra',7,DVH+4,-150);kulG=[.75,.5,.25];if(KUL){toast('🐉 Die Kulshedra! Triff sie mit deinem goldenen Blitz – und löse die Aufgaben, wenn sie ihren Schild aufbaut!');speak('Die Kulshedra! Du schaffst das, Dragua!',{force:1})}}
- if(KUL&&!MOBS.includes(KUL))KUL=null;if(KUL&&d>80){removeMob(KUL);KUL=null}kulBar()}
-{const _am=attackMob;attackMob=function(m,dmg,dx,dz,o){if(m&&m.kind==='kulshedra'){const T=TR();dmg*=T.dragua?1.6:.6;const before=m.hp;const r=_am(m,dmg,dx,dz,Object.assign({},o||{},{force:true}));
-  if(m.hp>0&&kulG.length&&m.hp/m.def.hp<=kulG[0]&&before/m.def.hp>kulG[0]){kulG.shift();const w=pick(ALBW),others=shuffle(ALBW.filter(x=>x!==w)).slice(0,2).map(x=>x[1]);
-   sqQuiz('🛡️ Schild der Kulshedra!',`Die Kulshedra baut einen Schild auf! Was heißt „<b>${esc(w[0])}</b>“?`,w[1],others,ok=>{if(!KUL)return;if(ok){toast('💥 Schild zerbrochen! Weiter!');KUL.cd=4}else{KUL.hp=Math.min(KUL.def.hp,KUL.hp+KUL.def.hp*.15);toast(`💚 Die Kulshedra heilt sich! „${w[0]}“ heißt „${w[1]}“.`)}})}
-  kulBar();return r}return _am(m,dmg,dx,dz,o)}}
-{const _km=killMob;killMob=function(m,by){const kul=m&&m.kind==='kulshedra';_km(m,by);if(!kul)return;KUL=null;kulBar();const T=TR();if((T.q|0)===7){T.q=8;sfx('win');blog('story','Kulshedra besiegt');
- setTimeout(()=>dlg('🌧️ Gewonnen!',`${sq('Shiu po bie!','Es regnet wieder!')}<p>Die Kulshedra ist besiegt! Der Regen kommt zurück, der Fluss füllt sich wieder. Die Dardaner jubeln!</p><p>Geh zurück zu <b>König Bardhyl</b>.</p>`,[{t:'Zum König!',c:'pri',f:()=>{dGoal();saveGame(false);lockPointer()}}]),900)}}}
+MOBDEF.kulshedra={n:'Kulshedra',hp:420,dmg:4,spd:2,w:2.4,h:4.2,boss:1,build:mkKul,ai:(m,dt)=>kulAI(m,dt),drops:[[242,2,3]]};
+let KUL=null; // der Kampf selbst (allein und gemeinsam) steht in v12d.js: kulTick, kulAI, kulHit, kulWin, kulBar
+const attackMob0=attackMob;attackMob=function(m,dmg,dx,dz,o){return m&&m.kind==='kulshedra'?kulHit(m,dmg,attackMob0):attackMob0(m,dmg,dx,dz,o)};
+{const _km=killMob;killMob=function(m,by){const kul=m&&m.kind==='kulshedra';_km(m,by);if(kul)kulWin(m)}}
 // Sterben in Dardania: wieder im Dorf aufwachen (kein neuer Zeitstaub nötig)
 {const _rs=respawn;respawn=function(){if(DIM!==4)return _rs();const sp=P.spawn;P.spawn={x:.5,y:dHt(0,24)+1.2,z:24.5};DIM=0;try{_rs()}finally{DIM=4;P.spawn=sp;syncInfo()}}}
 // Portale gehen in der Vergangenheit nicht
@@ -5026,6 +5020,267 @@ ACH.push(['🎓','Lern-Level 25','Bestehe viele Prüfungen bei Lehrerin Lena.',(
 {const _pw=powHTML;powHTML=function(){const h=_pw();const f=G.trf||[];if(!f.length)return h;return h+`<div class="pwsec"><h3>📜 Mein Geschichts-Wissen (${f.length})</h3>${f.map(k=>`<div class="fact">${esc(DFACT[k]||'')}</div>`).join('')}</div>`}}
 
 </script>
+<script>/* js/v12d.js */
+// ===== Blockhelden 12.2 (Teil D): Gemeinsam kämpfen – ein Drache für alle, auch in der Zeitreise =====
+// Einer rechnet den Drachen aus: der „Chef“ (wer ihn gerufen hat). Alle Freunde in der Nähe sehen denselben Drachen
+// und schicken ihre Treffer zum Chef. Geht der Chef weg oder fällt er um, übernimmt ein Freund. Allein bleibt alles wie vorher.
+// Nachrichten im Raum: bs = Stand (4–5× pro Sekunde), bh = Treffer, bf = Feuerball, bq = Schild-Antwort, br = Schild-Ergebnis,
+//                      bo = Übergabe an den nächsten Chef, be = Kampf vorbei (w:1 gewonnen, w:0 weg).
+const BHV='12.2';
+const CO={f:new Map(),done:new Set(),hide:new Set(),hits:new Map(),tx:0,ht:0,bt:0,act:null,kAsk:0,msg:0,seenTr:{}};
+const CO_R=110,CO_FAR=150,KUL_R=70,KA={x:0,z:-150};
+const coNow=()=>performance.now()/1000;
+const coBusy=()=>!playing||learnOpen||dlgOpen||!P.alive||loading||!!CINE||!!DF;
+const coId=()=>Math.random().toString(36).slice(2,8)+(Date.now()%1679616).toString(36);
+const coMul=n=>1+.85*(Math.max(1,n)-1); // Kraft des Gegners: 2 Helden ×1,85, 3 Helden ×2,7
+const coMe=()=>String((typeof ON!=='undefined'&&ON.name)||S.nick||'Dein Freund').slice(0,14);
+const coFresh=(q,ms)=>!!q&&performance.now()-q.at<ms;
+const coBoss=b=>b==='d'?DRG:KUL;
+const coRad=b=>b==='d'?CO_R:KUL_R;
+
+// ---------- 1) Wer ist dabei? ----------
+// q: 0 = kämpft, 1 = beschäftigt (Aufgabe, Menü), 2 = umgefallen · cv: kann gemeinsam kämpfen (ab Version 12.2)
+// hb: Lebenszeichen im Kampf (alle 4 s). Bleibt es 12 s aus (Tablet gesperrt, App zu), wartet keiner mehr auf diesen Helden.
+{const _pn=presNow;presNow=function(){const o=_pn();o.q=!P.alive?2:coBusy()?1:0;o.cv=1;if(DRG||KUL)o.hb=Math.floor(coNow()/4)%999;return o}}
+{const _ur=updRemotes;updRemotes=function(peers){_ur(peers);for(const p of peers){const r=remotes.get(p.peer);if(r){const s=p.presence||{};r.q=s.q|0;r.cv=s.cv|0;if(r.hb!==s.hb){r.hb=s.hb;r.hbT=coNow()}}}}}
+function coPals(A,R){const out=[];for(const[k,r]of remotes){if(!r.cv||r.d!==DIM||!r.a||r.q===2||(r.hb!==undefined&&coNow()-r.hbT>12))continue;const p=r.a.position;if(Math.hypot(p.x-A.x,p.z-A.z)<=R)out.push({k,r,x:p.x,y:p.y,z:p.z,q:r.q|0})}return out}
+// Zähler: kommt ein Freund dazu, wird der Gegner stärker. Geht einer, wird er nach 15 Sekunden wieder schwächer.
+function coCount(D,c,dt){if(c>1)D.co=1;if(c>D.n){D.nT=0;coSize(D,c)}else if(c<D.n){D.nT=(D.nT||0)+dt;if(D.nT>15){D.nT=0;coSize(D,c)}}else D.nT=0}
+function coSize(D,n){const up=n>D.n,f=D.hp/D.max;D.n=n;D.max=Math.round(D.base*coMul(n));D.hp=D.max*f;if(up){sfx('roar');toast(`👫 ${n} Helden kämpfen zusammen – der Gegner wird stärker!`)}}
+const coTurn=(D,cand)=>{if(!cand.length)return D.tg;const o=cand.filter(c=>c.k!==D.tg),L=o.length&&Math.random()<.75?o:cand;return L[Math.random()*L.length|0].k};
+function coHurt(T,d,n,dx,dz,m){if(!T.k)damagePlayer(d,n,{x:dx,z:dz},m);else net('ph',{to:T.k,d,n,kb:[+dx.toFixed(2),+dz.toFixed(2)]})}
+function coFire(x,y,z,vx,vy,vz,team){fireball(x,y,z,vx,vy,vz);sfx('blast');if(team)net('bf',{d:DIM,p:[+x.toFixed(1),+y.toFixed(1),+z.toFixed(1)],v:[+vx.toFixed(1),+vy.toFixed(1),+vz.toFixed(1)]})}
+function coNoShield(){if(coNow()-CO.msg<2.5)return;CO.msg=coNow();toast('🛡️ Der Schild hält noch! Erst müssen alle ihre Aufgabe lösen.')}
+// Treffer sammeln und zum Chef schicken
+function coHit(D,b,m,c){let h=CO.hits.get(D.fid);if(!h)CO.hits.set(D.fid,h={b,m:0,c:0});h.m+=m||0;if(c>=0)h.c|=1<<c;D.mine=1}
+function coFlush(){for(const[f,h]of CO.hits){const D=coBoss(h.b);if(!D||D.fid!==f){CO.hits.delete(f);continue}
+  if(D.own){CO.hits.delete(f);if(h.m>0)coTake1(D,h.b,h.m);continue}if(!D.boss)continue;net('bh',{to:D.boss,f,b:h.b,m:+h.m.toFixed(1),c:h.c});CO.hits.delete(f)}}
+function coTake1(D,b,m){if(D.dead||D.sh)return;if(b==='d')damageDragon(m);else kulHit(D,m,attackMob0,true)}
+
+// ---------- 2) Stand verschicken und empfangen ----------
+function coPack(D,b){const s={b,f:D.fid,e:D.ep,d:DIM,w:SEED,t:srvNow(),nm:coMe(),h:+D.hp.toFixed(1),m:D.max,u:D.base||D.max,n:D.n,g:D.gates?D.gates.length:3,k:D.riese?2:D.shadow?1:0,sn:D.shN|0};
+ if(D.sh)s.s=[D.sh.i,D.sh.a|0,D.sh.n|0];if(D.dead)s.x=1;
+ if(b==='d'){s.p=[+D.x.toFixed(1),+D.y.toFixed(1),+D.z.toFixed(1)];s.v=[+D.vx.toFixed(1),+D.vy.toFixed(1),+D.vz.toFixed(1)];s.a=+D.ang.toFixed(2);s.st=D.st;s.hl=D.heal?1:0;s.c=0;D.cry.forEach((c,i)=>{if(c.alive)s.c|=1<<i})}
+ else s.t2=+(D.t2||0).toFixed(2);return s}
+function coState(from,s){if(!s||!s.f||s.w!==SEED||CO.done.has(s.f)||!Array.isArray(s.b==='d'?s.p:[]))return;
+ if(room&&room.fb&&Math.abs(srvNow()-(s.t||0))>9000)return; // Rest von früher
+ const o=CO.f.get(s.f);if(o&&(o.s.e>s.e||(o.s.e===s.e&&o.from!==from&&o.from<from&&coFresh(o,3000))))return;
+ CO.f.set(s.f,{from,s,at:performance.now()});if(s.d!==DIM||!P.alive)return;if(s.b==='d')coDrgIn(from,s);else if(s.b==='k')coKulIn(from,s)}
+// gilt der Stand für mich? (true = übernehmen)
+function coAccept(D,from,s){if(D.own){if(s.e>D.ep||(s.e===D.ep&&from<String(myPeer()))){D.own=false;D.sh=null;coFree();blog('koop','Chef ist jetzt '+((remotes.get(from)||{}).nm||from))}else return false}else if(s.e<D.ep)return false;
+ D.ep=s.e;D.boss=from;D.seen=coNow();D.hp=s.h;D.max=s.m;D.base=s.u;D.n=s.n;D.co=1;D.shN=s.sn|0;D.shI=s.s?s.s[0]:0;D.shA=s.s||null;D.gates=[.75,.5,.25].slice(3-clamp(s.g|0,0,3));return true}
+function coDrgIn(from,s){const v=rainbowVillage(),near=Math.hypot(P.x-v.x-.5,P.z-v.z-.5);
+ if(DRG&&DRG.fid!==s.f){if(DRG.dead||(DRG.own&&DRG.fid<s.f))return;if(near>CO_R)return;DRG.given=1;endDragon()} // zwei gleichzeitig gerufen: einer bleibt
+ if(!DRG){if(s.x||near>CO_R+10)return;(s.k===2?startRiese:s.k===1?startShadow:startDragon)();const D=DRG;if(!D)return;Object.assign(D,{fid:s.f,own:false,ep:0,x:s.p[0],y:s.p[1],z:s.p[2]});toast(`⚔️ Du kämpfst mit ${s.nm||'deinem Freund'} gegen den Drachen!`)}
+ const D=DRG;if(!coAccept(D,from,s))return;D.nx=s.p[0];D.ny=s.p[1];D.nz=s.p[2];D.vx=s.v[0];D.vy=s.v[1];D.vz=s.v[2];D.st=s.st;D.ang=s.a;D.heal=!!s.hl;
+ D.cry.forEach((c,i)=>{if(c.alive&&!(s.c>>i&1))coCryOff(c)});if(s.x&&!D.dead){D.dead=.01;sfx('roar')}}
+function coKulIn(from,s){const near=Math.hypot(P.x-KA.x,P.z-KA.z);
+ if(KUL&&MOBS.includes(KUL)&&KUL.fid!==s.f){if(KUL.own&&KUL.fid<s.f)return;kulAway(true)}
+ if(!KUL||!MOBS.includes(KUL)){if(s.x||near>60||!CH.get(ck(0,-150>>4)))return;const m=kulStart(s.k===2);if(!m)return;Object.assign(m,{fid:s.f,own:false,ep:0,t2:s.t2});toast(`⚔️ Du kämpfst mit ${s.nm||'deinem Freund'} gegen die Kulshedra!`)}
+ if(!coAccept(KUL,from,s))return;KUL.s2=s.t2;if(s.x)kulFall()}
+function coCryOff(c){c.alive=false;scene.remove(c.m);scene.remove(c.beam);burst(c.x,c.y,c.z,0xffb020,50,8,1,6);sfx('boom')}
+function coOnHit(from,d){const D=coBoss(d.b);if(!D||!D.own||D.fid!==d.f||D.dead)return;const nm=(remotes.get(from)||{}).nm||'Dein Freund';
+ if(d.b==='d'&&d.c)D.cry.forEach((c,i)=>{if(c.alive&&(d.c>>i&1)){coCryOff(c);toast(`💥 ${nm} hat einen Kristall zerstört! Noch ${D.cry.filter(k=>k.alive).length}`)}});
+ const m=clamp(+d.m||0,0,600);if(m>0)coTake1(D,d.b,m)}
+function coOnFire(from,d){if((d.d|0)!==DIM||coBusy()||!Array.isArray(d.p)||!Array.isArray(d.v))return;const p=d.p.map(v=>num(v,-3e6,3e6)),v=d.v.map(x=>num(x,-60,60));if(p.length<3||v.length<3||p.includes(null)||v.includes(null)||Math.hypot(p[0]-P.x,p[2]-P.z)>130)return;fireball(...p,...v);sfx('blast')}
+function coOnEnd(from,d){CO.f.delete(d.f);const D=coBoss(d.b);if(D&&D.fid===d.f&&!D.own){if(d.w){if(d.b==='d'){if(!D.dead){D.dead=.01;sfx('roar')}}else kulFall()}else{toast('Der Drache ist davongeflogen.');CO.done.add(d.f);if(d.b==='d')endDragon();else kulAway(true)}}
+ if(!(D&&D.fid===d.f&&d.w))CO.done.add(d.f)}
+// Übergabe: der Chef geht weg oder ist umgefallen
+function coGive(D,b,pals){D.given=1;const q=pals.slice().sort((x,y)=>x.q-y.q||Math.hypot(x.x-D.A.x,x.z-D.A.z)-Math.hypot(y.x-D.A.x,y.z-D.A.z))[0],s=coPack(D,b);s.e=D.ep+1;delete s.s;net('bo',{to:q.k,b,s});blog('koop','Kampf übergeben an '+q.r.nm)}
+function coOnGive(from,d){const s=d.s;if(!s||s.w!==SEED||s.d!==DIM||!P.alive)return;if(d.b==='d')coDrgIn(from,s);else coKulIn(from,s);const D=coBoss(d.b);if(D&&D.fid===s.f&&!D.own&&!D.dead)coLead(D,s.e)}
+function coLead(D,e){const nm=(remotes.get(D.boss)||{}).nm;Object.assign(D,{own:true,ep:e,boss:null,sh:null,shI:0,shA:null,tg:undefined,given:0,nT:0});if(D.cry){D.st='circle';D.t=3}else D.cd=2;CO.tx=0;toast('💪 Der Kampf geht weiter'+(nm?' – '+nm+' kann gleich wiederkommen!':'!'));blog('koop','Ich führe den Kampf weiter')}
+// Vom Chef kommt nichts mehr (App zu, Internet weg): der erste in der Liste übernimmt
+function coOver(D,b){const me=myPeer(),L=coPals(D.A,coRad(b)).filter(p=>p.k!==D.boss).map(p=>p.k);let r=0;if(me){L.push(me);L.sort();r=L.indexOf(me)}if(coNow()-D.seen>3.5+r*1.5)coLead(D,D.ep+1)}
+function coFree(){if(room)net('bs',null)}
+try{const _rj=FBRoom.prototype.rejoin;FBRoom.prototype.rejoin=async function(){await _rj.call(this);try{const q=this.base.child('l/'+this.peer+'_b').onDisconnect().remove();if(q&&q.catch)q.catch(()=>{})}catch(e){}};
+ const _em=FBRoom.prototype.emit;FBRoom.prototype.emit=function(t,d){if(t!=='bs')return _em.call(this,t,d);const r=this.base.child('l/'+this.peer+'_b');return d?r.set({y:t,j:JSON.stringify(d),t:SVTS()}):r.remove()};
+ const _lv=FBRoom.prototype.leave;FBRoom.prototype.leave=async function(){try{await this.base.child('l/'+this.peer+'_b').remove()}catch(e){}return _lv.call(this)}}catch(e){}
+{const _wr=wireRoom;wireRoom=function(r,label){_wr(r,label);
+ const on=(t,fn,direct)=>r.on(t,m=>{const from=String(m.peer||'').replace(/_b$/,''),d=m.data;if(m.sameTab||!d||from===myPeer()||(direct&&d.to!==myPeer()))return;try{fn(from,d)}catch(e){blog('err','Koop '+t+': '+e.message)}});
+ on('bs',coState);on('bh',coOnHit,1);on('bf',coOnFire);on('bq',coOnAnswer,1);on('br',coOnResult);on('bo',coOnGive,1);on('be',coOnEnd)}}
+{const _sn=stopNet;stopNet=function(){CO.from=null;if(DRG&&!DRG.own)endDragon();if(KUL&&!KUL.own)kulAway(true);CO.f.clear();CO.hits.clear();_sn()}}
+
+// ---------- 3) Lern-Schild für alle: jeder Held löst seine eigene Aufgabe ----------
+function coShield(D){D.shN=(D.shN|0)+1;D.sh={i:D.shN,t:0,r:{},a:0,n:1};sfx('roar');CO.tx=0}
+function coAsk(D,b){const i=D.own?(D.sh?D.sh.i:0):D.shI|0;if(!i||D.asked===i||D.dead||!P.alive||!playing||dlgOpen||learnOpen||LB||CINE||loading)return;if(ui)closeUI();if(chatOpen)chatClose();D.asked=i;const f=D.fid,done=ok=>coAnswer(b,f,i,ok);
+ if(b==='d')openBlitzCb('🛡️ Drachen-Schild!','<b>Jeder Held</b> löst eine Aufgabe. Der <b>erste Versuch</b> zählt!',done);
+ else kulWord('Jeder Held löst eine Aufgabe! ',done)}
+function coAnswer(b,f,i,ok){const D=coBoss(b);if(!D||D.fid!==f||D.dead)return;if(D.own){if(D.sh&&D.sh.i===i)D.sh.r['']=ok?1:0}else if(D.boss)net('bq',{to:D.boss,f,b,i,ok:ok?1:0});toast(ok?'✅ Richtig! Gleich bricht der Schild …':'Fast! Deine Freunde helfen dir …')}
+function coOnAnswer(from,d){const D=coBoss(d.b);if(D&&D.own&&D.fid===d.f&&D.sh&&D.sh.i===d.i)D.sh.r[from]=d.ok?1:0}
+function coShieldTick(D,b,dt,me,pals){const s=D.sh;s.t+=dt;const who=me?['']:[];for(const p of pals)who.push(p.k);const done=who.filter(k=>s.r[k]!==undefined);if(s.a!==done.length||s.n!==who.length){s.a=done.length;s.n=who.length;CO.tx=0}
+ if(!who.length||(done.length<who.length&&s.t<60))return;const good=done.filter(k=>s.r[k]).length,bad=done.length-good,n=who.length;D.sh=null;CO.tx=0;
+ if(bad)D.hp=Math.min(D.max,D.hp+D.max*.2*bad/n);if(good===n&&n>1)D.hp=Math.max(1,D.hp-D.max*.06);if(good){D.hurt=.8;if(b==='d'){D.st='climb';D.t=2+good}else D.cd=3+good}
+ const d={b,f:D.fid,g:good,w:bad,n};net('br',d);coResult(d)}
+function coOnResult(from,d){const D=coBoss(d.b);if(D&&D.fid===d.f){D.shI=0;D.shA=null;coResult(d)}}
+function coResult(d){if(d.n<2){if(d.g){toast('💥 Schild zerbrochen! Greif an!');sfx('boom')}else toast('💚 Der Gegner hat sich geheilt! Beim nächsten Schild schaffst du es!');return}
+ if(d.g===d.n){toast('💥 Alle richtig! Super-Treffer – der Schild ist zerbrochen!');sfx('win')}else if(d.g){toast(`💥 Schild zerbrochen! ${d.g} von ${d.n} richtig – der Gegner heilt sich ein bisschen.`);sfx('boom')}else toast('💚 Der Gegner hat sich geheilt! Beim nächsten Schild schafft ihr es!')}
+const coShTxt=D=>{const s=D.own?(D.sh?[0,D.sh.a,D.sh.n]:null):D.shA;return s?` · 🛡️ ${s[1]} von ${s[2]}`:''};
+
+// ---------- 4) Der Lavadrache, der Schattendrache und der Riesen-Schattendrache ----------
+DEATH.Schattendrache='wurde vom Schattendrachen besiegt';DEATH.Kulshedra='wurde von der Kulshedra besiegt';
+const fireBy=()=>KUL?'Kulshedra':DRG&&DRG.shadow?'Schattendrache':'Lavadrache';
+const drgName=D=>D.riese?'👑 Riesen-Schattendrache':D.shadow?'🌑 Schattendrache':'🔥 Lavadrache';
+{const _sd=startDragon;startDragon=function(){_sd();const D=DRG;if(D&&!D.fid)Object.assign(D,{fid:coId(),own:true,ep:1,n:1,base:0,shN:0,asked:0})}}
+function startRiese(){startShadow();const D=DRG;if(!D)return;D.riese=1;D.max=D.hp=620;D.g.scale.setScalar(1.85);toast('👑 Der Riesen-Schattendrache! Er ist riesig und sehr stark – am besten kämpft ihr zusammen!')}
+{const _hd=hitDragon;hitDragon=function(x,y,z,r,dmg){return _hd(x,y,z,r+(DRG&&DRG.riese?1.4:0),dmg)}}
+{const _hc=hitCrystal;hitCrystal=function(x,y,z,r){const D=DRG;if(!D)return false;const was=D.cry.map(c=>c.alive),hit=_hc(x,y,z,r);if(hit){if(!D.own)D.cry.forEach((c,i)=>{if(was[i]&&!c.alive)coHit(D,'d',0,i)});CO.tx=0}return hit}}
+{const _bb=bossBar;bossBar=function(show,frac,heal){_bb(show,frac,heal);const D=DRG;if(show&&D&&frac!==undefined)$('bossn').textContent=drgName(D)+(D.n>1?' · 👫 '+D.n:'')+(coShTxt(D)||(heal?' – wird geheilt!':''))}}
+{const _ed=endDragon;endDragon=function(){const D=DRG;if(!D)return;if(D.own&&D.fid&&!D.dead&&!D.given){const p=coPals(D.A,CO_R);if(p.length)coGive(D,'d',p);else net('be',{f:D.fid,b:'d',w:0})}_ed();if(D.own)coFree()}}
+const _dmgSolo=damageDragon; // Version 11: Lern-Schild nur für mich
+damageDragon=function(dmg){const D=DRG;if(!D||D.dead)return;if(D.sh||D.shI){coNoShield();return}
+ if(!D.own){D.hurt=.3;sfx('hit');burst(D.x,D.y,D.z,0xffd23a,10,4,.5,2);coHit(D,'d',dmg,-1);return}
+ if(!coPals(D.A,CO_R).length)_dmgSolo(dmg);
+ else{const g=D.gates=D.gates||[.75,.5,.25],b=D.hp/D.max;_damageDragon11(dmg);if(!D.dead&&g.length&&D.hp/D.max<=g[0]&&b>g[0]){g.shift();coShield(D)}}
+ if(D.dead){CO.tx=0;net('be',{f:D.fid,b:'d',w:1})}};
+function drgDying(D,dt){D.dead+=dt;D.g.rotation.y+=dt*3;D.y+=dt*3;burst(D.x+(Math.random()-.5)*6,D.y+(Math.random()-.5)*3,D.z+(Math.random()-.5)*6,Math.random()<.5?0xff8a20:0xffd23a,8,8,1,0);D.g.position.set(D.x,D.y,D.z);if(D.dead>3.5)winDragon()}
+function drgLook(D,now,dt,vx,vy,vz){for(const c of D.cry){if(!c.alive)continue;c.m.rotation.y+=dt*2;c.m.position.y=c.y+Math.sin(now*2)*.2;const on=D.heal&&Math.hypot(D.x-c.x,D.y-c.y,D.z-c.z)<70;
+  if(on){const a=c.beam.geometry.attributes.position;a.setXYZ(0,c.x,c.m.position.y,c.z);a.setXYZ(1,D.x,D.y,D.z);a.needsUpdate=true}c.beam.visible=on}
+ D.g.position.set(D.x,D.y,D.z);D.g.rotation.y=Math.atan2(vx,vz);D.g.rotation.x=-clamp(vy/22,-.5,.5);
+ const fl=Math.sin(now*5);D.wl.rotation.z=fl*.55;D.wr.rotation.z=-fl*.55;D.tail.forEach((t,i)=>t.rotation.y=Math.sin(now*2+i*.7)*.25);D.neck.rotation.x=D.st==='breath'?.3:0;
+ D.hurt-=dt;const em=D.sh||D.shI?0x1a5acc:D.hurt>0?0x882200:0;if(D.em!==em){D.em=em;for(const m of D.mats)if(m.emissive)m.emissive.setHex(em)}bossBar(true,D.hp/D.max,D.heal)}
+updDragon=function(dt){const D=DRG;if(!D)return;if(D.dead){drgDying(D,dt);return}if(D.own)drgOwn(D,dt);else drgFar(D,dt)};
+// Ein Freund rechnet: nur zeigen, was er schickt
+function drgFar(D,dt){const now=coNow();if(!P.alive||Math.hypot(P.x-D.A.x,P.z-D.A.z)>CO_FAR){endDragon();return}
+ const a=Math.min(.8,now-D.seen),k=Math.min(1,dt*7);D.x+=(D.nx+D.vx*a-D.x)*k;D.y+=(D.ny+D.vy*a-D.y)*k;D.z+=(D.nz+D.vz*a-D.z)*k;
+ D.wx=(D.wx||0)+(D.vx-(D.wx||0))*k;D.wy=(D.wy||0)+(D.vy-(D.wy||0))*k;D.wz=(D.wz||0)+(D.vz-(D.wz||0))*k;drgLook(D,now,dt,D.wx,D.wy,D.wz)}
+// Ich rechne: allein genau wie vorher, mit Freunden abwechselnd auf alle
+function drgOwn(D,dt){const now=coNow();if(!D.base)D.base=D.max;
+ if(!P.alive||Math.hypot(P.x-D.A.x,P.z-D.A.z)>CO_FAR){if(!coPals(D.A,CO_R).length)toast('Der Drache ist davongeflogen.');endDragon();return}
+ const pals=coPals(D.A,CO_R),team=pals.length>0;coCount(D,1+pals.length,dt);
+ D.heal=false;for(const c of D.cry)if(c.alive&&D.hp<D.max&&Math.hypot(D.x-c.x,D.y-c.y,D.z-c.z)<70){D.hp=Math.min(D.max,D.hp+1.6*coMul(D.n)*dt);D.heal=true}
+ const cand=coBusy()?[]:[{k:'',x:P.x,y:P.y,z:P.z}];for(const p of pals)if(!p.q)cand.push(p);
+ let T=cand.find(c=>c.k===D.tg);if(!T&&cand.length){T=cand[Math.random()*cand.length|0];D.tg=T.k}
+ const more=D.n-1,fast=(D.riese?1.15:1)*(1+.1*more),calm=(5+Math.random()*4)/(1+.35*more)/(D.riese?1.3:1),shots=3+2*more+(D.riese?2:0),gap=.75/(1+.3*more);
+ let tx,ty,tz,sp=12;D.t-=dt;
+ if(D.sh||!T||D.st==='arrive'||D.st==='circle'){const r=D.sh?16:24;D.ang+=dt*.45;tx=D.A.x+Math.cos(D.ang)*r;tz=D.A.z+Math.sin(D.ang)*r;ty=D.A.y+20+Math.sin(D.ang*2)*3;
+  if(D.sh)coShieldTick(D,'d',dt,true,pals);
+  else if(D.st==='arrive'){if(Math.hypot(D.x-tx,D.z-tz)<10){D.st='circle';D.t=5}}
+  else if(!T){D.st='circle';D.t=Math.max(D.t,1.5)}
+  else if(D.t<=0){D.tg=coTurn(D,cand);D.st=Math.random()<.55?'dive':'breath';D.t=D.st==='dive'?4.5:.4+shots*gap+.75;D.shots=0;D.fireT=.4}}
+ else{const dist=Math.hypot(D.x-T.x,D.y-T.y,D.z-T.z);
+  if(D.st==='dive'){tx=T.x;ty=T.y+1.2;tz=T.z;sp=17*fast;if(dist<(D.riese?4.6:3.6)){coHurt(T,7,D.shadow?'Schattendrache':'Lavadrache',(T.x-D.x)/(dist||1),(T.z-D.z)/(dist||1),2.2);D.st='climb';D.t=2.5}if(D.t<=0){D.st='climb';D.t=2.5}}
+  else if(D.st==='climb'){tx=D.A.x+(D.x-D.A.x)*1.3;ty=D.A.y+26;tz=D.A.z+(D.z-D.A.z)*1.3;sp=13;if(D.t<=0){D.st='circle';D.t=calm}}
+  else{const a=Math.atan2(D.z-T.z,D.x-T.x);tx=T.x+Math.cos(a)*16;tz=T.z+Math.sin(a)*16;ty=T.y+10;sp=10;D.fireT-=dt;
+   if(D.fireT<=0&&D.shots<shots){const Z=cand[(cand.indexOf(T)+D.shots)%cand.length];D.shots++;D.fireT=gap;const fx=Math.sin(D.g.rotation.y),fz=Math.cos(D.g.rotation.y),sx=D.x+fx*6,sy=D.y+.5,sz=D.z+fz*6,x=Z.x-sx,y=Z.y+1-sy,z=Z.z-sz,l=Math.hypot(x,y,z)||1;coFire(sx,sy,sz,x/l*15,y/l*15,z/l*15,team)}
+   if(D.t<=0){D.st='circle';D.t=calm}}}
+ const dx=tx-D.x,dy=ty-D.y,dz=tz-D.z,dd=Math.hypot(dx,dy,dz)||1,k=Math.min(1,dt*1.8);D.vx+=(dx/dd*sp-D.vx)*k;D.vy+=(dy/dd*sp-D.vy)*k;D.vz+=(dz/dd*sp-D.vz)*k;
+ if(solidAt(Math.floor(D.x),Math.floor(D.y-2.5),Math.floor(D.z)))D.vy=Math.max(D.vy,6);D.x+=D.vx*dt;D.y+=D.vy*dt;D.z+=D.vz*dt;drgLook(D,now,dt,D.vx,D.vy,D.vz)}
+// Gewonnen: jeder bekommt seine Belohnung. Wer in der Geschichte noch nicht so weit ist, bekommt sie als Helfer – seine eigene Geschichte wird nicht übersprungen.
+{const _wd=winDragon;winDragon=function(){const D=DRG;if(!D)return;const A=D.A,far=D.shadow?stCh()<13&&!G.shadow:stCh()<9&&!G.dragon;CO.done.add(D.fid);CO.f.delete(D.fid);
+ if(!D.co||!far)_wd();
+ else{endDragon();dropItem(243,4,A.x,A.y+2,A.z);dropItem(210,8,A.x,A.y+2,A.z);sfx('win');
+  dlg('👫 Ihr habt gewonnen!',`<p>Du hast geholfen, den <b>${D.shadow?'Schattendrachen':'Lavadrachen'}</b> zu besiegen! Stark!</p><p>Du bekommst Drachenschuppen und Smaragde. In deiner eigenen Geschichte wartet der Drache noch auf dich – dann hilft dir dein Freund!</p>`,[{t:'Juhu!',c:'pri'}])}
+ if(D.riese){give(209,4);give(278,2);P.stars+=7;coNote('👑 <b>Riesen-Bezwinger!</b> +4 Diamanten, +2 goldene Äpfel und +7 Sterne')}
+ if(D.co)coNote(coReward(D,A,CO_R));else if(D.riese)G.riese=(G.riese|0)+1}}
+const coNote=t=>{const d=document.querySelector('#dlg .dt');if(d&&dlgOpen)d.insertAdjacentHTML('beforeend',`<p class="conote">${t}</p>`);else toast(t.replace(/<[^>]+>/g,''))};
+function coReward(D,A,R){const ps=coPals(A,R),nm=ps.map(p=>p.r.nm).join(' und ');P.stars+=3;for(const p of ps)if(p.r.uid)frAdd(p.r.uid,3);G.team=(G.team|0)+1;if(D.riese)G.riese=(G.riese|0)+1;blog('koop','Team-Sieg'+(nm?' mit '+nm:''));saveGame(false);
+ return`👫 <b>Team-Sieg${nm?' mit '+esc(nm):''}!</b> +3 Sterne${nm?' und 💛 Freundschaft':''}`}
+{const _au=altarUse;altarUse=function(){if(DRG)return _au();if([...CO.f.values()].some(q=>q.s.b==='d'&&!q.s.x&&coFresh(q,4000))){toast('Ein Drache ist schon da!');return}if(stCh()<13||!G.shadow){_au();const d=document.querySelector('#dlg .dt');if(dlgOpen&&d)d.insertAdjacentHTML('beforeend','<p>👫 <b>Zusammen</b> geht es auch: Dein Freund tippt oben auf <b>Mitkämpfen</b>.</p>');return}
+ const go=f=>()=>{f();lockPointer()};dlg('Drachenaltar',`<p>Welchen Drachen willst du rufen?</p><p>👫 <b>Zusammen</b> wird jeder Drache stärker – und jeder Held bekommt eine Belohnung.</p>`,
+  [{t:'🌑 Schattendrache!',c:'pri',f:go(startShadow)},{t:'👑 Riesen-Schattendrache (am besten zusammen!)',c:'pri',f:go(startRiese)},{t:'🔥 Lavadrache',f:go(startDragon)},{t:'Noch nicht'}])}}
+
+// ---------- 5) Die Kulshedra (Zeitreise) ----------
+function kulStart(riese){const m=spawnMob('kulshedra',7,DVH+4,-150);if(!m)return null;const mx=riese?1000:m.def.hp;Object.assign(m,{fid:coId(),own:true,ep:1,n:1,base:mx,max:mx,hp:mx,riese:riese?1:0,A:KA,gates:[.75,.5,.25],shN:0,asked:0,t2:0,cd:2});if(riese)m.g.scale.setScalar(1.9);KUL=m;kulBar();return m}
+function kulTick(dt){const T=TR(),q=T.q|0,d=Math.hypot(P.x-KA.x,P.z-KA.z);if(KUL&&!MOBS.includes(KUL))KUL=null;if(DIM!==4){KUL=null;kulBar();return}if(d>60)CO.kAsk=0;
+ const live=[...CO.f.values()].some(f=>f.s.b==='k'&&!f.s.x&&coFresh(f,4000));
+ if(!KUL&&P.alive&&!live&&d<34&&CH.get(ck(0,-150>>4))){
+  if(q===7){if(kulStart(0)){toast('🐉 Die Kulshedra! Triff sie mit deinem goldenen Blitz – und löse die Aufgaben, wenn sie ihren Schild aufbaut!');speak('Die Kulshedra! Du schaffst das, Dragua!',{force:1})}}
+  else if(q>=9&&d<24&&!CO.kAsk&&!coBusy()&&!ui&&!chatOpen){CO.kAsk=1;kulWake()}}
+ if(KUL&&d>80)kulAway();kulBar()}
+function kulWake(){dlg('🐉 Die Kulshedra schläft …',`<p>Willst du sie wecken und noch einmal kämpfen?</p><p>👫 <b>Zusammen</b> wird sie stärker – und jeder Held bekommt eine Belohnung.</p>`,
+ [{t:'⚔️ Ja, wecken!',c:'pri',f:()=>{kulStart(0);sfx('roar');lockPointer()}},{t:'👑 Riesen-Kulshedra (am besten zusammen!)',c:'pri',f:()=>{kulStart(1);sfx('roar');toast('👑 Die Riesen-Kulshedra! Haltet zusammen!');lockPointer()}},{t:'Lass sie schlafen'}])}
+function kulAway(quiet){const m=KUL;if(!m)return;if(m.own&&!quiet&&!m.given){const p=coPals(KA,KUL_R);if(p.length)coGive(m,'k',p);else net('be',{f:m.fid,b:'k',w:0})}if(MOBS.includes(m))removeMob(m);KUL=null;if(m.own)coFree();kulBar()}
+function kulAI(m,dt){const now=coNow(),sh=m.sh||m.shI;m.hurt=Math.max(0,(m.hurt||0)-dt);m.t2=(m.t2||0)+dt*(sh?.5:1);
+ if(!m.own&&m.s2!==undefined){const df=m.s2+Math.min(1,now-m.seen)*(sh?.5:1)-m.t2;m.t2+=Math.abs(df)>2?df:df*Math.min(1,dt*3)}
+ const a=m.t2*.35;m.x=KA.x+Math.cos(a)*7;m.z=KA.z+Math.sin(a)*7;m.y=DVH+4+Math.sin(m.t2*1.3)*1.2;m.yaw=a+Math.PI;m.g.userData.heads.forEach((n,i)=>{n.rotation.x=Math.sin(m.t2*2+i)*.25});
+ const em=sh?0x1a5acc:m.hurt>.25?0x882200:-1;if(m.em!==em){if(!m.eb)m.eb=m.mats.map(q=>q.emissive?q.emissive.getHex():0);m.em=em;m.mats.forEach((q,i)=>{if(q.emissive)q.emissive.setHex(em<0?m.eb[i]:em)})}
+ if(m.own){const me=P.alive&&Math.hypot(P.x-KA.x,P.z-KA.z)<=80,pals=coPals(KA,KUL_R);if(me)coCount(m,1+pals.length,dt);
+  if(m.sh)coShieldTick(m,'k',dt,me,pals);
+  else{m.cd-=dt;const cand=me&&!coBusy()?[{k:'',x:P.x,y:P.y,z:P.z}]:[];for(const p of pals)if(!p.q)cand.push(p);const L=cand.filter(c=>Math.hypot(c.x-m.x,c.z-m.z)<30);
+   if(m.cd<=0&&L.length){m.rot=(m.rot|0)+1;const T=L[m.rot%L.length];m.cd=Math.max(1.1,2.6-(1-m.hp/m.max)*1.3)/(1+.45*(m.n-1))/(m.riese?1.25:1);const y0=m.y+(m.riese?4:3),x=T.x-m.x,y=T.y+1-y0,z=T.z-m.z,l=Math.hypot(x,y,z)||1;coFire(m.x,y0,m.z,x/l*14,y/l*14,z/l*14,pals.length>0)}}}
+ m.g.position.set(m.x,m.y,m.z);m.g.rotation.y=m.yaw;return true}
+// Treffer: am = ursprüngliches attackMob, far = kam von einem Freund (Kraft ist schon eingerechnet)
+function kulHit(m,dmg,am,far){if(!MOBS.includes(m)||m.hp<=0)return false;if(m.sh||m.shI){if(!far)coNoShield();return false}if(!far)dmg*=TR().dragua||m.co?1.6:.6;
+ if(!m.own){m.hurt=.5;sfx('hit');burst(m.x,m.y+2,m.z,0xffd23a,8,3,.5,2);coHit(m,'k',dmg,-1);return true}
+ const b=m.hp/m.max,r=am(m,dmg,0,0,{force:true});if(m.hp>0&&m.gates.length&&m.hp/m.max<=m.gates[0]&&b>m.gates[0]){m.gates.shift();if(coPals(KA,KUL_R).length)coShield(m);
+  else kulWord('',ok=>{if(KUL!==m)return;if(ok){toast('💥 Schild zerbrochen! Weiter!');m.cd=4}else m.hp=Math.min(m.max,m.hp+m.max*.15)})}kulBar();return r}
+function kulWord(pre,cb){const w=pick(ALBW),no=shuffle(ALBW.filter(x=>x!==w)).slice(0,2).map(x=>x[1]);sqQuiz('🛡️ Schild der Kulshedra!',`${pre}Die Kulshedra baut einen Schild auf! Was heißt „<b>${esc(w[0])}</b>“?`,w[1],no,ok=>{cb(ok);if(!ok)toast(`💚 Die Kulshedra heilt sich! „${w[0]}“ heißt „${w[1]}“.`)})}
+function kulFall(){const m=KUL;if(!m)return;burst(m.x,m.y+2,m.z,0xffffff,30,5,.9,4);sfx('poof');if(MOBS.includes(m))removeMob(m);giveDrops([[242,2]]);kulWin(m)}
+function kulWin(m){const T=TR(),q=T.q|0;CO.done.add(m.fid);CO.f.delete(m.fid);CO.kAsk=1;KUL=null;kulBar();if(m.own){net('be',{f:m.fid,b:'k',w:1});coFree()}blog('story','Kulshedra besiegt'+(m.co?' (zusammen)':''));sfx('win');
+ const back=()=>{dGoal();saveGame(false);lockPointer()},zu=sq('Bashkë jemi më të fortë!','Zusammen sind wir stärker!'),show=(t,h,b)=>setTimeout(()=>dlg(t,h+(team?`<p class="conote">${team}</p>`:''),[{t:b,c:'pri',f:back}]),900);
+ if(q===7)T.q=8;else if(q>7)P.stars+=5;else give(209,1);if(m.riese){give(209,4);give(278,2)}let team='';if(m.co)team=coReward(m,KA,KUL_R);else{if(m.riese)G.riese=(G.riese|0)+1;saveGame(false)}
+ if(q===7)show('🌧️ Gewonnen!',`${sq('Shiu po bie!','Es regnet wieder!')}<p>Die Kulshedra ist besiegt! Der Regen kommt zurück, der Fluss füllt sich wieder. Die Dardaner jubeln!</p><p>Geh zurück zu <b>König Bardhyl</b>.</p>`,'Zum König!');
+ else if(q>7)show(m.riese?'👑 Riesen-Kulshedra besiegt!':'🐉 Wieder besiegt!',`${m.co?zu:''}<p>Die Kulshedra schläft wieder. Du bekommst 5 Sterne${m.riese?', 4 Diamanten und 2 goldene Äpfel':''}.</p>`,'Juhu!');
+ else show('👫 Ihr habt gewonnen!',`${zu}<p>Du hast geholfen, die <b>Kulshedra</b> zu besiegen! Du bekommst einen Diamanten${m.riese?' und noch 4 dazu':''}. In deiner eigenen Geschichte wartet sie noch auf dich.</p>`,'Juhu!')}
+function kulBar(){let el=$('kulbar');if(!el){el=document.createElement('div');el.id='kulbar';el.innerHTML='<b></b><span><i></i></span>';document.body.appendChild(el)}const m=KUL;if(!m||!MOBS.includes(m)){if(el.style.display!=='none')el.style.display='none';return}
+ el.style.display='';const t=(m.riese?'👑 Riesen-Kulshedra':'🐉 Kulshedra')+(m.n>1?' · 👫 '+m.n:'')+coShTxt(m),b=el.querySelector('b');if(b.textContent!==t)b.textContent=t;el.querySelector('i').style.width=Math.max(0,m.hp/m.max*100)+'%'}
+{const _ce=clearEntities;clearEntities=function(){if(KUL)kulAway();_ce()}}
+{const _die=die;die=function(c){const was=P.alive,D=DRG||KUL,ps=was&&D&&D.fid?coPals(D.A,D===KUL?KUL_R:CO_R):[];_die(c);if(!was)return;if(KUL&&(!KUL.own||ps.length))kulAway();
+ if(ps.length)coNote(`⚔️ <b>${esc(ps[0].r.nm)}</b> kämpft weiter! Du kannst gleich wieder <b>mitkämpfen</b>.`)}}
+
+// ---------- 6) Zum Kampf springen, zusammen in die Vergangenheit reisen ----------
+function coTo(d,x,y,z,fly){G.ret=G.ret||{};if(riding)dismount();PAS=null;if(d!==DIM){if(P.ride)endRide();G.ret[DIM]={x:P.x,y:P.y,z:P.z};goDim(d,x,y,z)}else{loading=true;$('load').classList.remove('hide')}
+ P.x=x;P.y=y;P.z=z;P.vy=0;P.kx=P.kz=0;P.fallY=y;if(!P.ride)P.fly=!!fly;P.hurtT=4;P.lastDmg=99;CO.side=1;syncInfo()}
+function coSide(){CO.side=0;for(let i=0;i<8;i++){const a=i*Math.PI/4,x=P.x+Math.cos(a)*1.7,z=P.z+Math.sin(a)*1.7;if(collP(x,P.y,z)||(!P.fly&&!solidAt(Math.floor(x),Math.floor(P.y-.6),Math.floor(z))))continue;P.x=x;P.z=z;return}}
+const coFrom=(f,k)=>{if(!CO.from||DIM===0||CO.from.d!==0)CO.from={d:DIM,x:P.x,y:P.y,z:P.z,t:coNow(),f,k}; else{CO.from.f=f;CO.from.k=k;CO.from.t=coNow()}};
+function coTime(k,q){const r=remotes.get(k);if(!r||r.d!==4){toast('Dein Freund ist gerade nicht in der Vergangenheit.');return}if(!q)coFrom('',k);timeFx();blog('zeit','Mitgereist mit '+r.nm);
+ setTimeout(()=>{const p=remotes.get(k)||r;coTo(4,p.tx,p.ty+.1,p.tz,p.f);setTimeout(()=>{dGoal(true);if(G.trSeen||q){toast(`⏳ ${r.nm} hat dich nach Dardania mitgenommen!`);return}G.trSeen=1;
+  dlg('🏛️ Dardania – um 360 vor Christus',`<p><b>${esc(r.nm)}</b> hat dich über <b>2000 Jahre</b> in die Vergangenheit mitgenommen! Du bist im Land der <b>Dardaner</b>.</p>${dFact('dardaner')}<p>Zurück nach Hause: Menü → <b>🏠 Nach Hause</b> (oder mit der Zeitmaschine).</p>`,[{t:'Los!',c:'pri',f:()=>lockPointer()}])},1600)},700)}
+function coJoin(f){const q=CO.f.get(f),r=q&&remotes.get(q.from);if(!r||!coFresh(q,8000)){toast('Der Kampf ist schon vorbei.');return}blog('koop','Mitkämpfen bei '+r.nm);coFrom(f,q.from);
+ if(q.s.d===4&&DIM!==4){coTime(q.from,1);return}if(q.s.b==='d'&&!RB_OPEN){RB_OPEN=true;remeshAll()}
+ if(q.s.d!==DIM&&DIM===4){timeFx();setTimeout(()=>coTo(q.s.d,r.tx,r.ty+.1,r.tz,r.f),700)}else coTo(q.s.d,r.tx,r.ty+.1,r.tz,r.f);toast(`⚔️ Du kämpfst jetzt mit ${r.nm}!`)}
+// Leiste oben: „Max kämpft gegen …  Mitkämpfen“
+function coBanner(){let el=$('coban');if(!el){el=document.createElement('div');el.id='coban';document.body.appendChild(el);el.addEventListener('click',e=>{const b=e.target.closest('[data-co]');if(!b)return;e.stopPropagation();audio();if(b.dataset.co==='x'){if(CO.act&&CO.act[0]==='b'){if(DIM===4&&CO.from&&CO.from.f){CO.from.f='';CO.from.o=0}else CO.from=null}else if(CO.act)CO.hide.add(CO.act[1]);CO.bt=0;coBanner()}else coGo()})}
+ let act=null,h='';if(room&&!coBusy()&&!ui&&!chatOpen&&!FD&&!DU){
+  for(const[f,q]of CO.f){if(!coFresh(q,20000)){CO.f.delete(f);continue}const r=remotes.get(q.from),D=coBoss(q.s.b);if(!r||q.s.x||!coFresh(q,4000)||CO.hide.has(f)||(D&&D.fid===f))continue;
+   act=['f',f];h=`⚔️ <b>${esc(r.nm)}</b> kämpft gegen ${q.s.b==='k'?(q.s.k===2?'die <b>Riesen-Kulshedra</b>':'die <b>Kulshedra</b>'):q.s.k===2?'den <b>Riesen-Schattendrachen</b>':q.s.k===1?'den <b>Schattendrachen</b>':'den <b>Lavadrachen</b>'}!`;break}
+  if(!act&&DIM===0)for(const[k,r]of remotes){const id='zeit'+k;if(r.d!==4||!r.cv){delete CO.seenTr[k];CO.hide.delete(id);continue}const t=CO.seenTr[k]=CO.seenTr[k]||coNow();if(coNow()-t>90||CO.hide.has(id))continue;act=['t',id,k];h=`⏳ <b>${esc(r.nm)}</b> ist zu den Dardanern gereist!`;break}}
+ const F=CO.from;if(F&&!act&&!coBusy()&&!ui&&!chatOpen&&!CO.bf&&coNow()-F.t>8){const fr=remotes.get(F.k),over=F.f?CO.done.has(F.f)||!coFresh(CO.f.get(F.f),9000):!(fr&&fr.d===4);
+  if(DIM===F.d&&Math.hypot(P.x-F.x,P.z-F.z)<120)CO.from=null;else if(over){F.o=F.o||coNow();if(coNow()-F.o>180)CO.from=null;else{act=['b','zurueck'];h='🏠 Zurück zu deinem Platz von vorhin?'}}}
+ CO.act=act;const key=act?act.join('|')+h:'';if(CO.key===key)return;CO.key=key;if(!act){el.className='';return}
+ el.innerHTML=`<span>${h}</span><button class="bt pri" data-co="go">${act[0]==='f'?'Mitkämpfen':act[0]==='t'?'Mitreisen':'Zurück'} ➜${touch?'':' (J)'}</button><button class="bt" data-co="x" aria-label="Schließen">✕</button>`;el.className='on';sfx('magic');if(S.read==1)speak(el.querySelector('span').textContent)}
+function coBack(){const F=CO.from;CO.from=null;if(!F)return;if(!G.open&&RB_OPEN){RB_OPEN=false;remeshAll()}if(F.d!==DIM){timeFx();setTimeout(()=>coTo(F.d,F.x,F.y+.1,F.z),700)}else coTo(F.d,F.x,F.y+.1,F.z);toast('🏠 Du bist wieder an deinem Platz.')}
+function coGo(){const a=CO.act;if(!a)return;if(a[0]==='b'){coBack();CO.act=null;coBanner();return}CO.hide.add(a[1]);const id=a[1];setTimeout(()=>CO.hide.delete(id),12000);if(a[0]==='f')coJoin(a[1]);else coTime(a[2]);coBanner()}
+addEventListener('keydown',e=>{if(e.code==='KeyJ'&&CO.act&&!blocked()&&!(e.target&&e.target.tagName==='INPUT'))coGo()});
+// Chat: „🚀 Zu …“ geht jetzt auch durch die Zeit
+$('chat').addEventListener('click',e=>{const el=e.target.closest('[data-c^="go:"]');if(!el)return;const k=el.dataset.c.slice(3),r=remotes.get(k);if(!r||r.d===DIM||(r.d!==4&&!(DIM===4&&r.d===0)))return;e.stopImmediatePropagation();chatClose();if(r.d===4)coTime(k);else{timeFx();setTimeout(()=>coTo(0,r.tx,r.ty+.1,r.tz,r.f),700)}},true);
+
+// ---------- 7) Takt ----------
+let coL=performance.now(),coErr=0;
+(function coTick(){requestAnimationFrame(coTick);const n=performance.now(),dt=Math.min(.05,(n-coL)/1000);coL=n;try{
+ let own=null;for(const b of['d','k']){const D=coBoss(b);if(!D||!D.fid||(b==='k'&&!MOBS.includes(D)))continue;
+  if(D.own){own=[D,b];if(coBusy()&&P.alive&&!D.dead&&coPals(D.A,coRad(b)).length){if(b==='d')updDragon(dt);else kulAI(D,dt)}}
+  else if(!D.dead&&D.seen&&coNow()-D.seen>3.5)coOver(D,b);
+  const E=coBoss(b);if(E===D)coAsk(D,b)}
+ if(room&&others){CO.tx-=dt;if(CO.tx<=0&&own&&coBoss(own[1])===own[0]){CO.tx=coPals(own[0].A,coRad(own[1])).length?.2:1;net('bs',coPack(...own))}CO.ht-=dt;if(CO.ht<=0){CO.ht=.15;coFlush()}}
+ else if(CO.hits.size){coFlush()}
+ if(CO.side&&!loading)coSide();
+ CO.bt-=dt;if(CO.bt<=0){CO.bt=.5;coBanner();const f=!!(DRG||(KUL&&MOBS.includes(KUL)));if(CO.bf!==f){CO.bf=f;document.body.classList.toggle('bossf',f)}coNews()}}catch(e){if(coNow()-coErr>10){coErr=coNow();blog('err','Koop: '+e.message);console.warn('koop',e)}}})();
+
+// einmal erklären, wenn das erste Mal ein Freund da ist
+function coNews(){if(CO.news||!room||!synced||!others||coBusy()||ui||chatOpen||CO.bf||FD||DU||![...remotes.values()].some(r=>r.cv))return;CO.news=1;try{if(localStorage.getItem('bh122-koop'))return;localStorage.setItem('bh122-koop','1')}catch(e){return}
+ dlg('👫 Neu: Zusammen gegen Drachen!','<p>Ruf einen Drachen – dein Freund sieht oben eine Leiste und tippt auf <b>Mitkämpfen</b>. ⚔️</p><p>Zusammen ist der Drache stärker. Beim Schild löst <b>jeder seine Aufgabe</b>, und am Ende bekommt <b>jeder</b> eine Belohnung.</p><p>⏳ Auch auf der <b>Zeitreise</b> könnt ihr zusammen reisen und kämpfen.</p>',[{t:'Super!',c:'pri'}])}
+
+// ---------- 8) Erfolge, Held reist mit ----------
+ACH.push(['👫','Drachen-Team','Besiege einen Drachen zusammen mit einem Freund (gemeinsame Welt).',()=>(G.team|0)>0]);
+ACH.push(['👑','Riesen-Bezwinger','Besiege den Riesen-Schattendrachen oder die Riesen-Kulshedra – am besten zusammen!',()=>(G.riese|0)>0]);
+// Alles, was zum Helden gehört (nicht zur Welt). v:122 = vollständige Liste: Was darin fehlt, hat der Held nicht – alte Werte aus einem früheren Besuch werden gelöscht.
+{const K3=['team','riese','mq','oq'],ALL=['st','gp','gmq','gmp','pet','shadow','wseen','seenD','dragon','tr','trf','plis','trSeen','petsU',...K3];
+ const _hp=heroPack;heroPack=function(){const h=_hp();h.v=122;for(const k of K3)if(G[k]!==undefined)h.g[k]=JSON.parse(JSON.stringify(G[k]));return h};
+ const _hu=heroUnpack;heroUnpack=function(h){const g=h&&h.g;if(g&&h.v>=122)for(const k of ALL)if(g[k]===undefined||g[k]===null)delete G[k];_hu(h);if(g)for(const k of K3)if(g[k]!==undefined&&g[k]!==null)G[k]=g[k];try{stFix();setStoryGoal();storyHUD()}catch(e){}}}
+// Wurde die App zuletzt in der Welt eines Freundes geschlossen? Dann jetzt den Helden zurückholen (früher schon in v10.js – da fehlten Kapitel, Kräfte und Zeitreise)
+try{if(started){const I=slotInfo(SLOT).last;if(I&&I.seed===SEED)heroCheck(I)}}catch(e){}
+
+// ---------- 9) Neue Version? Das Spiel sagt selbst Bescheid ----------
+const verNew=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0}return false};
+let updV='';
+function updShow(v){if(updV===v)return;updV=v;let el=$('updbar');if(!el){el=document.createElement('div');el.id='updbar';const c=document.querySelector('#menu .card');if(!c)return;c.insertBefore(el,c.firstChild);el.addEventListener('click',e=>{if(e.target.closest('button'))updLoad()})}
+ el.innerHTML=`<b>🔄 Neue Version ${esc(v)} ist da!</b><button class="bt pri">Jetzt laden</button><small>Dein Spielstand bleibt erhalten.</small>`;if(playing)toast(`🔄 Neue Version ${v} ist da! Tippe auf „Menü“ und dann auf „Jetzt laden“.`)}
+function updLoad(){try{if(started)saveGame(false)}catch(e){}toast('🔄 Die neue Version wird geladen …');setTimeout(()=>location.reload(),900)}
+function updCheck(){if(!/\.github\.io$/.test(location.hostname))return;fetch('sw.js?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/blockhelden-v([0-9.]+)/);if(m&&verNew(m[1],BHV))updShow(m[1])}).catch(()=>{})}
+setTimeout(updCheck,4000);setInterval(updCheck,6e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden)updCheck()});
+
+</script>
 <style>
 /* ===== Blockhelden 12 ===== */
 .fact{background:#fff3c4;border-left:5px solid #e0a020;padding:8px 10px;border-radius:10px;margin:8px 0;color:#3a2a10;font-size:15px}
@@ -5034,11 +5289,16 @@ ACH.push(['🎓','Lern-Level 25','Bestehe viele Prüfungen bei Lehrerin Lena.',(
 .eras{display:grid;gap:8px;margin:8px 0}.eras .bt{width:100%;text-align:left}.eras small{display:block;font-weight:400;opacity:.85}
 #timefx{position:fixed;inset:0;pointer-events:none;z-index:8;opacity:0;background:radial-gradient(circle,rgba(255,255,255,.95),rgba(160,120,255,.85) 40%,rgba(40,20,90,.95))}#timefx.on{animation:tfx 1.7s ease-out}
 @keyframes tfx{0%{opacity:0;transform:scale(.2) rotate(0)}30%{opacity:1;transform:scale(1.25) rotate(90deg)}70%{opacity:1}100%{opacity:0;transform:scale(2) rotate(220deg)}}
-#kulbar{position:fixed;left:50%;transform:translateX(-50%);top:max(100px,calc(env(safe-area-inset-top) + 92px));width:min(420px,70vw);text-align:center;font-weight:800;font-size:14px;text-shadow:0 1px 2px #000;pointer-events:none;z-index:3;color:#fff}
+#kulbar{position:fixed;left:50%;transform:translateX(-50%);top:max(46px,calc(env(safe-area-inset-top) + 40px));width:min(420px,70vw);text-align:center;font-weight:800;font-size:14px;text-shadow:0 1px 2px #000;pointer-events:none;z-index:3;color:#fff}
 #kulbar span{display:block;height:12px;border-radius:6px;background:rgba(0,0,0,.5);border:2px solid #000;overflow:hidden;margin-top:3px}#kulbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#3a8a3a,#b8e83a)}
 .fwarn{background:#fff3c4;color:#3a2a10;border-radius:12px;padding:10px;margin:0 0 10px}.fwarn .bt{margin-top:6px}
 #fduel{z-index:8}#fduel.arena{background:none;pointer-events:none;align-items:flex-start;padding-top:calc(max(8px,env(safe-area-inset-top)) + 92px)}#fduel.arena .fdc{width:auto;max-width:min(440px,70vw);padding:6px 14px;text-align:center;background:rgba(255,250,240,.9)}#fduel.arena .fdh{justify-content:center;gap:12px}#fduel.arena .fdh .sp,#fduel.arena .fdh .chip{display:none}#fduel.arena p{margin:2px 0;font-size:13px}.fdc{background:#fffaf0;color:#2a2440;border-radius:20px;border:4px solid var(--acc);width:min(560px,100%);max-height:100%;overflow:auto;padding:16px}
-.fdh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fdh .sp{flex:1}.fds{font-size:18px}.fdq{font-size:20px;text-align:center;margin:10px 0}.fdw{text-align:center;opacity:.8;margin:4px 0}
+.fdh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#coban{display:none}#coban.on{display:flex;position:fixed;left:50%;transform:translateX(-50%);top:calc(max(8px,env(safe-area-inset-top)) + 92px);z-index:4;align-items:center;gap:8px;max-width:min(560px,86vw);padding:6px 6px 6px 14px;background:#fffaf0;color:#2a2440;border:3px solid var(--acc);border-radius:16px;font-size:14px;line-height:1.25;box-shadow:0 4px 14px rgba(0,0,0,.35)}#coban .bt{flex:0 0 auto;padding:10px 12px;white-space:nowrap;background:#6a5aa0;color:#fff}#coban .bt.pri{background:#2a9d55}
+body.cine #coban,body.cine #kulbar{display:none!important}
+body.touch.bossf #goal,body.touch.bossf #info{display:none!important}body.touch #boss,body.touch #kulbar{top:calc(max(8px,env(safe-area-inset-top)) + 48px);width:min(420px,42vw);white-space:nowrap}
+.conote{background:#fff3c4;color:#3a2a10;border-radius:12px;padding:8px 12px}
+#updbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;background:#d8f4dc;color:#1a3a22;border:3px solid #2a9d55;border-radius:14px;padding:10px 12px;margin:0 0 12px}#updbar b{flex:1 1 180px}#updbar .bt{background:#2a9d55;color:#fff;padding:10px 16px}#updbar small{flex-basis:100%;opacity:.8}.fdh .sp{flex:1}.fds{font-size:18px}.fdq{font-size:20px;text-align:center;margin:10px 0}.fdw{text-align:center;opacity:.8;margin:4px 0}
 .lvbar{display:inline-block;width:110px;height:12px;border-radius:6px;background:#eee3c8;border:2px solid #d8c8a0;overflow:hidden;vertical-align:middle;margin:0 6px}.lvbar i{display:block;height:100%;background:linear-gradient(90deg,#2a9d55,#8ad83a)}
 .exam{text-align:center}.exam .big{font-size:64px}
 .logl{max-height:46vh;overflow:auto;font:13px/1.35 ui-monospace,Menlo,monospace;background:#f4efe2;border-radius:10px;padding:8px}.logl .lg{border-bottom:1px solid #e4dcc8;padding:2px 0}.logl .lg.err,.logl .lg.raus{color:#b0201a}
