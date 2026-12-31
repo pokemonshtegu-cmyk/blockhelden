@@ -91,7 +91,7 @@ body.touch .hs{width:36px;height:36px}body.touch #handimg{right:170px;width:100p
 <div id="hurt"></div><div id="uw"></div><div id="fade"></div><div id="portov"></div><div id="flash"></div><div id="lbt"></div><div id="lbb"></div><div id="cinesub"></div>
 <div id="cross"></div>
 <img id="handimg" alt="">
-<div id="tl"><button class="sbtn" data-a="menu">Menü</button><button class="sbtn" data-a="save">Speichern</button><button class="sbtn" data-a="full" id="fullB">⛶</button><button class="sbtn hb" data-a="map" id="mapB" style="display:none">🗺️ Karte</button><button class="sbtn hb" data-a="drache" id="drB" style="display:none">🥚</button><button class="sbtn hb" data-a="chat" id="chatB" style="display:none">💬 Chat<b id="chatN" style="display:none"></b></button><div id="info">Blockhelden</div></div>
+<div id="tl"><button class="sbtn" data-a="menu">Menü</button><button class="sbtn" data-a="save" aria-label="Speichern"><span class="lt">Speichern</span><span class="ls">💾</span></button><button class="sbtn" data-a="full" id="fullB">⛶</button><button class="sbtn hb" data-a="map" id="mapB" style="display:none">🗺️<span class="lb"> Karte</span></button><button class="sbtn hb" data-a="drache" id="drB" style="display:none">🥚</button><button class="sbtn hb" data-a="chat" id="chatB" style="display:none">💬<span class="lb"> Chat</span><b id="chatN" style="display:none"></b></button><div id="info">Blockhelden</div></div>
 <div id="comp" style="display:none"><span id="compa">↑</span><span id="compt"></span></div>
 <div id="boss" class="hide"><span id="bossn">Lavadrache</span><div class="bb"><span id="bossf"></span></div></div>
 <div id="toast"></div><div id="kt" class="hide"></div><div id="goal" class="hide"></div><div id="place"></div><div id="feed"></div><div id="fx"></div><div id="chg"></div>
@@ -290,7 +290,7 @@ h1{font:400 clamp(40px,9vw,68px)/1.05 "Russo One",sans-serif;margin:0 0 4px;colo
 <div class="mrow"><button class="bt" id="saveB">Jetzt speichern</button><button class="bt" id="cloudB" style="display:none">Neueren Cloud-Spielstand laden</button><button class="bt" id="eday" style="display:none">☀️ Ewiger Tag</button><button class="bt" id="redrawB">🔄 Welt neu zeichnen</button><button class="bt" id="lostB" style="display:none">📦 Fundbüro</button><button class="bt" id="homeB" style="display:none">🏠 Nach Hause</button></div>
 <div class="mrow"><button class="bt" id="expB">⬇️ Spielstand als Datei sichern</button><button class="bt" id="impB">⬆️ Spielstand-Datei laden</button><input type="file" id="impF" accept=".json,application/json" hidden></div>
 <p class="note" id="savest">Noch nicht gespeichert</p>
-<p class="note vlab">Blockhelden Version 12.2 · 25.12.2026</p>
+<p class="note vlab">Blockhelden Version 13 · 25.12.2026</p>
 <details class="set"><summary>Einstellungen</summary>
 <div class="opts">
  <div class="opt"><span>Spielmodus</span><div class="seg"><button data-o="mode:surv">Überleben</button><button data-o="mode:crea">Kreativ</button></div></div>
@@ -884,6 +884,10 @@ const WT_DIR=[[140,[0,-1]],[141,[1,0]],[142,[0,1]],[143,[-1,0]]];
 for(const[id,wd]of WT_DIR)bl(id,'wandfackel'+id,'Fackel','torch',{hard:0,shape:'wtorch',full:false,solid:false,light:8,drop:57,wd});
 const WT_ID={},isWT=id=>id>=140&&id<=143;for(const[id,wd]of WT_DIR)WT_ID[wd[0]+','+wd[1]]=id;
 
+// v13: rote Wolle (Teppiche, Fahnen, Marktstände)
+T.wolR=TN.length;TN.push('wolR');tile('wolR',()=>{nf(0xc4202a,.1);for(let i=0;i<10;i++){const x=tr()*14|0,y=tr()*16|0;rect(0x9a141c,x,y,x+2,y)}});
+bl(137,'rotewolle','Rote Wolle','wolR',{hard:.8,tool:'shears'});IT[137]={id:137,key:'rotewolle',n:'Rote Wolle',max:64,block:137};
+
 </script>
 <script>/* js/world.js */
 // ===== Blockhelden 3 – Welt: Rauschen, Inseln & Biome, Strukturen, Chunks, Licht, Mesher =====
@@ -995,7 +999,8 @@ function isRoad(v,x,z){const dx=x-v.x,dz=z-v.z;if(Math.abs(dz)<=1&&((dx>=2&&dx<=
 function partAt(x,z){for(const v of villagesNear(x,z,x,z))for(const p of v.parts)if(x>=p.x0&&x<p.x0+p.w&&z>=p.z0&&z<p.z0+p.d)return{v,p};return null}
 
 // ---------- Chunk-Generierung ----------
-const CHS=[new Map(),new Map(),new Map(),new Map()],EDS=[new Map(),new Map(),new Map(),new Map()];let CH=CHS[0],EDITS=EDS[0],DIM=0;
+const CHS=Array.from({length:6},()=>new Map()),EDS=Array.from({length:6},()=>new Map()); // 0 Oberwelt, 1 Feuerwelt, 2 Sternenplanet, 3 Mond, 4 Dardania, 5 Kruja
+let CH=CHS[0],EDITS=EDS[0],DIM=0;
 const ck=(cx,cz)=>(cx+32768)*65536+(cz+32768);
 let _lk=-1,_lc=null;
 function chunkAt(cx,cz){const k=ck(cx,cz);if(k===_lk)return _lc;let c=CH.get(k);if(!c){c=genChunk(cx,cz);CH.set(k,c)}_lk=k;_lc=c;return c}
@@ -1438,7 +1443,7 @@ function mkDragon(){const g=new THREE.Group(),red=0xc8361a,dark=0x6a1a0a,gl={emi
  for(const[a,b]of[[-1,1],[1,1],[-1,-1],[1,-1]])mbox(.4,1,.4,red,a*.8,-1.2,b*1.4,g);
  g.scale.setScalar(1.3);scene.add(g);return{g,neck,head,tail,wl,wr,mats:mats(g)}}
 function startDragon(){if(DRG)return;const v=rainbowVillage();const A={x:v.x+.5,y:v.y,z:v.z+.5};const M=mkDragon();
- DRG=Object.assign(M,{x:A.x+80,y:A.y+32,z:A.z,vx:0,vy:0,vz:0,hp:200,max:200,st:'arrive',t:0,ang:0,A,cry:[],fireT:0,shots:0,hurt:0,dead:0,first:!G.dragon});
+ DRG=Object.assign(M,{x:A.x+80,y:A.y+32,z:A.z,vx:0,vy:0,vz:0,hp:260,max:260,st:'arrive',t:0,ang:0,A,cry:[],fireT:0,shots:0,hurt:0,dead:0,first:!G.dragon});
  for(const pl of v.pillars){const c=new THREE.Group();c.add(new THREE.Mesh(new THREE.OctahedronGeometry(.8),new THREE.MeshBasicMaterial({color:0xffb020})));c.add(new THREE.Mesh(new THREE.OctahedronGeometry(1.2),new THREE.MeshBasicMaterial({color:0xff6a10,transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false})));
   const y=pl.top+2.2;c.position.set(pl.x+.5,y,pl.z+.5);scene.add(c);const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));const beam=new THREE.Line(bg,new THREE.LineBasicMaterial({color:0xffc040}));beam.frustumCulled=false;scene.add(beam);
   DRG.cry.push({x:pl.x+.5,y,z:pl.z+.5,alive:true,m:c,beam})}
@@ -1919,6 +1924,8 @@ function parentSet(k){if(k.startsWith('ls:')){speak(lautSpeak(k.slice(3)),{force
 <script>/* js/dims.js */
 // ===== Blockhelden 4 – Welten: Feuerwelt, Sternenplanet und Portale =====
 const DIMS=[{n:'Oberwelt'},{n:'Feuerwelt',sky:0x3a0c06,min:.4,day:.25,frame:41,portal:102},{n:'Sternenplanet',sky:0x140a30,min:.3,day:.82,frame:67,portal:103}];
+// Vergangene Zeiten (v12c.js und v13b.js). Sie stehen schon hier, damit ein dort gespeicherter Spielstand richtig lädt.
+DIMS[4]={n:'Dardania (um 360 v. Chr.)',sky:0x8ec9ff,min:.5,day:.92};DIMS[5]={n:'Kruja (um 1443)',sky:0x8ec9ff,min:.5,day:.92,stars:0};
 const LAVA_F=28;
 // ---------- Feuerwelt ----------
 function fireCol(x,z){return{f:18+fbm(x*.03,z*.03,301)*22|0,c:68+fbm(x*.025,z*.025,302)*18|0,p:vn(x*.07,z*.07,303)>.8}}
@@ -2022,7 +2029,7 @@ function mkPlanetSprite(){const c=document.createElement('canvas');c.width=c.hei
 function dimSky(dt){const D=DIMS[DIM],e=eye();U.day.value=D.day;U.min.value=P.fx&&P.fx.night?.85:D.min;skyCol.setHex(D.sky);const lq=liqAt(e.x,e.y,e.z);
  if(lq==='lava'){scene.fog.color.copy(LCOL);scene.fog.near=.3;scene.fog.far=4;scene.background=LCOL}
  else{scene.fog.color.copy(skyCol);scene.fog.near=DIM===1?8:RD*16*.5;scene.fog.far=DIM===1?RD*16*.75:RD*16*1.05;scene.background=skyCol}
- $('uw').classList.toggle('on',lq==='water');hemi.intensity=DIM===1?.55:.8;sunL.intensity=DIM===1?.15:.35;stars.material.opacity=DIM>=2?1:0;stars.position.set(e.x,e.y,e.z);
+ $('uw').classList.toggle('on',lq==='water');hemi.intensity=DIM===1?.55:.8;sunL.intensity=DIM===1?.15:.35;stars.material.opacity=DIM===2||DIM===3?1:DIM>=4?(D.stars||0):0;stars.position.set(e.x,e.y,e.z);
  if(DIM===2){if(!planetS){planetS=mkPlanetSprite()}planetS.visible=true;planetS.position.set(e.x+120,e.y+70,e.z-150)}
  if(DIM===3){if(!earthS)earthS=mkEarth();earthS.visible=true;earthS.position.set(e.x-110,e.y+85,e.z-160)}
  if(DIM===1&&Math.random()<dt*14)burst(P.x+(Math.random()-.5)*16,P.y+Math.random()*3,P.z+(Math.random()-.5)*16,Math.random()<.5?0xff7a20:0xffc040,1,.4,2.5,-1.2)}
@@ -2443,7 +2450,7 @@ let spaceCD=0;
 function spaceTry(){if(spaceCD>0||dlgOpen)return;spaceCD=6;
  if(DIM===0){if(kiLv()<5&&!creativeMode()&&!(P.ride&&ordCount()>=8)){toast('Ins Weltall brauchst du Ki-Stufe 5. Trainiere bei einem Ki-Trainer oder bei Meister Bo!');return}
   dlg('Ins Weltall fliegen?','<p>Wohin möchtest du fliegen?</p>',[{t:'🌙 Zum Mond',c:'pri',f:()=>flyTo(3)},{t:'⭐ Sternenplanet',c:'pri',f:()=>flyTo(2)},{t:'Nein'}])}
- else if(DIM>=2)dlg('Zurück zur Erde?','<p>Willst du zur Erde zurückfliegen?</p>',[{t:'🌍 Zurück',c:'pri',f:()=>flyTo(0)},{t:'Nein'}])}
+ else if(DIM===2||DIM===3)dlg('Zurück zur Erde?','<p>Willst du zur Erde zurückfliegen?</p>',[{t:'🌍 Zurück',c:'pri',f:()=>flyTo(0)},{t:'Nein'}])}
 function flyTo(to){G.ret=G.ret||{};G.ret[DIM]={x:P.x,y:P.y,z:P.z};const r=G.ret[to],x=r?r.x:(to===0?P.spawn.x:P.x),z=r?r.z:(to===0?P.spawn.z:P.z);goDim(to,x,60,z);
  if(to===0){P.y=H-6;P.fly=true}else if(to===2){const s=arrivalSpot(x,z,2);P.x=s.x+.5;P.y=s.y;P.z=s.z+.5}else{let y=H-3;while(y>1&&!solidAt(Math.floor(x),y-1,Math.floor(z)))y--;P.y=y+.1}
  P.fallY=P.y;sfx('portal');toast(to===3?'Willkommen auf dem Mond!':to===2?'Willkommen auf dem Sternenplanet!':'Zurück auf der Erde!');lockPointer()}
@@ -3338,7 +3345,7 @@ function applySave(s){try{if(s&&s.cont){delete s.cont._bag;delete s.cont._big}}c
  const p=s.p||{};for(const k of['x','y','z','yaw','pitch','hp','food','sat','air','ki','stars'])if(typeof p[k]==='number')P[k]=p[k];if(p.spawn)P.spawn=p.spawn;if(p.learn)P.learn=Object.assign({math:0,read:0,anlaut:0,n:0},p.learn);P.fly=!!p.fly;
  inv=Array.from({length:36},(_,i)=>okStack((s.inv||[])[i]));armor=Array.from({length:4},(_,i)=>okStack((s.armor||[])[i]));sel=clamp(s.sel|0,0,8);
  CONT=s.cont&&typeof s.cont==='object'?s.cont:{};CROPS=Array.isArray(s.crops)?s.crops:[];dayT=typeof s.day==='number'?s.day:.05;for(const k in G)delete G[k];Object.assign(G,{open:false,dragon:false,teacher:false,heart:false,intro:false},s.g||{});RB_OPEN=!!G.open;
- setDim(clamp(p.dim|0,0,3));P.kiLv=clamp(p.kiLv|0,1,10)||1;P.fx=p.fx&&typeof p.fx==='object'?p.fx:{};P.form=false;document.body.classList.remove('form');lpMerge(s.lp);boatsLoad();dimVis();$('formB').style.display=G.wish&&G.wish.form?'':'none';
+ setDim(clamp(p.dim|0,0,EDS.length-1));P.kiLv=clamp(p.kiLv|0,1,10)||1;P.fx=p.fx&&typeof p.fx==='object'?p.fx:{};P.form=false;document.body.classList.remove('form');lpMerge(s.lp);boatsLoad();dimVis();$('formB').style.display=G.wish&&G.wish.form?'':'none';
  P.alive=true;P.fallY=P.y;P.vy=0;if(P.hp<=0)P.hp=20;storyLoad();hudKey='';drawHot();syncInfo()}
 function newWorld(seed){sysReset();magicClear();clearEntities();resetWorld(seed);inv=new Array(36).fill(null);armor=[null,null,null,null];sel=0;CONT={};CROPS=[];dayT=.05;for(const k in G)delete G[k];Object.assign(G,{open:false,dragon:false,teacher:false,heart:false,intro:false,elder:false});dimVis();$('formB').style.display='none';document.body.classList.remove('form');
  const y=colInfo(0,10).h+1;Object.assign(P,{x:.5,y,z:10.5,vy:0,kx:0,kz:0,yaw:0,pitch:-.1,hp:20,food:20,sat:5,exh:0,air:15,ki:100,fire:0,alive:true,fly:false,slow:false,fallY:y,stars:0,learn:{math:0,read:0,anlaut:0,n:0},fx:{},form:false,kiLv:1});
@@ -3496,7 +3503,7 @@ function giftTo(k){const r=remotes.get(k),s=inv[sel];if(!r||!s)return;net('gf',{
 </script>
 <script>/* js/profile.js */
 // ===== Blockhelden 8 – Profil: Name, Klasse, Alter und eigener Avatar (Haare, Gesicht, Farben) =====
-const AVH=['Stachelig','Kurz','Lang','Zopf','Locken','Glatze'],AVF=['Schmal','Normal','Breit'],AVA=['Nichts','Brille','Kappe','Krone','Stirnband'];
+const AVH=['Stachelig','Kurz','Lang','Zopf','Locken','Glatze'],AVF=['Schmal','Normal','Breit'],AVA=['Nichts','Brille','Sonnenbrille','Kappe','Krone','Stirnband'],AVAI=[0,1,5,2,3,4];
 const AVHC=['#1b1b1b','#3b2412','#7a4a1f','#c9822e','#f2d16b','#f4f4f4','#d02020','#2f6bd8','#7a3fd0','#2fae5a'];
 const AVSK=['#f6d2b3','#f2c79b','#e0a77a','#b97a4c','#9b6b43','#6b4428'];
 const AVSH=['#d7263d','#ff8a1a','#ffd23a','#2a9d55','#1e6fd9','#6a3fb5','#ff7ad5','#1b1b1b','#f4f4f4','#00a6a6'];
@@ -3505,7 +3512,7 @@ const hexN=c=>parseInt(String(c).slice(1),16);
 function avGet(){const a=S.av&&typeof S.av==='object'?S.av:null;return a}
 function avPack(a){return a?[a.hs|0,a.hc,a.sk,a.sh,a.ey,a.fw|0,a.ac|0].join('|'):''}
 function avParse(s){if(typeof s!=='string'||!s)return null;const p=s.split('|');if(p.length<7)return null;const ok=c=>/^#[0-9a-f]{6}$/i.test(c)?c:null;
- const a={hs:Math.min(5,Math.max(0,p[0]|0)),hc:ok(p[1]),sk:ok(p[2]),sh:ok(p[3]),ey:ok(p[4]),fw:Math.min(2,Math.max(0,p[5]|0)),ac:Math.min(4,Math.max(0,p[6]|0))};return a.hc&&a.sk&&a.sh&&a.ey?a:null}
+ const a={hs:Math.min(5,Math.max(0,p[0]|0)),hc:ok(p[1]),sk:ok(p[2]),sh:ok(p[3]),ey:ok(p[4]),fw:Math.min(2,Math.max(0,p[5]|0)),ac:Math.min(5,Math.max(0,p[6]|0))};return a.hc&&a.sk&&a.sh&&a.ey?a:null}
 // Figur bauen: Held + eigenes Aussehen
 function mkHeroAv(h,a){if(!a)return mkHero(h);const g=humanoid({skin:hexN(a.sk),shirt:hexN(a.sh),pants:hexN(a.sh),hair:a.hs===5?undefined:hexN(a.hc),belt:h.belt,eye:hexN(a.ey),spiky:a.hs===0?1:0});
  const H=g.userData.head,hc=hexN(a.hc);
@@ -3516,7 +3523,8 @@ function mkHeroAv(h,a){if(!a)return mkHero(h);const g=humanoid({skin:hexN(a.sk),
  if(a.ac===1){mbox(.13,.1,.02,0x222222,-.11,.27,.252,H);mbox(.13,.1,.02,0x222222,.11,.27,.252,H)}
  if(a.ac===2){mbox(.52,.12,.52,hexN(a.sh),0,.56,0,H);mbox(.52,.04,.24,hexN(a.sh),0,.51,.34,H)}
  if(a.ac===3){mbox(.5,.1,.5,0xffc93c,0,.56,0,H,{emissive:0x553300});for(let i=0;i<4;i++)mbox(.08,.12,.08,0xffc93c,-.18+i*.12,.66,.22,H)}
- if(a.ac===4)mbox(.5,.07,.5,0xff3a3a,0,.44,0,H);return g}
+ if(a.ac===4)mbox(.5,.07,.5,0xff3a3a,0,.44,0,H);
+ if(a.ac===5){mbox(.21,.13,.03,0x0a0a12,-.125,.27,.258,H);mbox(.21,.13,.03,0x0a0a12,.125,.27,.258,H);mbox(.5,.03,.03,0x0a0a12,0,.325,.258,H);for(const s of[-1,1])mbox(.02,.04,.3,0x0a0a12,s*.25,.31,.1,H)}return g}
 // eigene Figur benutzt das Profil
 const _setHero=setHero;setHero=function(){hero=HEROES[S.hero]||HEROES[0];if(avatar)scene.remove(avatar);avatar=mkHeroAv(hero,avGet());scene.add(avatar)};
 // Mitspieler sehen das Profil (Feld 'a' in der Anwesenheit)
@@ -3528,14 +3536,14 @@ function profFig(a,h){return`<div class="fig pf"><i class="hr" style="background
 function avDefault(){const h=HEROES[S.hero]||HEROES[0],x=n=>'#'+(n>>>0).toString(16).padStart(6,'0');return{hs:0,hc:x(h.hair),sk:x(h.skin),sh:x(h.suit),ey:'#111111',fw:1,ac:0}}
 function profRender(){const a=avGet()||avDefault(),h=HEROES[S.hero]||HEROES[0],kl=klasse();
  const sw=(k,cols)=>`<div class="sw">${cols.map(c=>`<button class="swc${a[k]===c?' on':''}" style="background:${c}" data-p="${k}:${c}" aria-label="${c}"></button>`).join('')}</div>`;
- const ch=(k,list)=>`<div class="pseg">${list.map((n,i)=>`<button class="${(a[k]|0)===i?'on':''}" data-p="${k}:${i}">${n}</button>`).join('')}</div>`;
+ const ch=(k,list,ix)=>`<div class="pseg">${list.map((n,j)=>{const i=ix?ix[j]:j;return`<button class="${(a[k]|0)===i?'on':''}" data-p="${k}:${i}">${n}</button>`}).join('')}</div>`;
  $('prof').innerHTML=`<div class="pc"><div class="fh"><b>👤 Mein Profil</b><span class="sp"></span><button class="bt" data-p="x">✓ Fertig</button></div>
  <div class="prow"><div class="pprev">${profFig(a,h)}<small>${esc(h.name)} · ${esc(h.power)}</small></div><div class="pset">
   <label>Name</label><input id="pName" maxlength="14" value="${esc(S.nick||'')}" placeholder="Dein Name" autocomplete="off">
   <label>Klasse</label><div class="pseg">${[1,2,3,4].map(k=>`<button class="${kl===k?'on':''}" data-p="kl:${k}"${k>2?' disabled':''}>${k}${k>2?' 🔒':''}</button>`).join('')}</div>
   <label>Alter</label><div class="pseg">${[5,6,7,8,9,10,11,'12+'].map(n=>`<button class="${String(S.age)===String(n)?'on':''}" data-p="age:${n}">${n}</button>`).join('')}</div></div></div>
  <h3>Aussehen</h3><label>Frisur</label>${ch('hs',AVH)}<label>Haarfarbe</label>${sw('hc',AVHC)}<label>Gesicht</label>${ch('fw',AVF)}<label>Hautfarbe</label>${sw('sk',AVSK)}
- <label>Augen</label>${sw('ey',AVEY)}<label>Anzug</label>${sw('sh',AVSH)}<label>Extra</label>${ch('ac',AVA)}
+ <label>Augen</label>${sw('ey',AVEY)}<label>Anzug</label>${sw('sh',AVSH)}<label>Extra</label>${ch('ac',AVA,AVAI)}${typeof hutPick==='function'?hutPick():''}
  <p><button class="bt" data-p="reset">↩︎ Wie der Held aussehen</button></p><p class="note2">Klasse 3 und 4 kommen bald. Die Klasse bestimmt, welche Aufgaben du bekommst.</p></div>`}
 $('prof').addEventListener('input',e=>{if(e.target.id==='pName'){S.nick=e.target.value.slice(0,14);const ni=$('nick');if(ni)ni.value=S.nick}});
 $('prof').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const[k,v]=b.dataset.p.split(':');sfx('click');
@@ -3632,8 +3640,8 @@ class FBRoom{
  async rejoin(){const pr=this.base.child('p/'+this.peer);await pr.set({u:ON.uid,j:this.last||'{}',t:SVTS()});
   const od=r=>{try{const q=r.onDisconnect().remove();if(q&&q.catch)q.catch(e=>console.warn('onDisconnect',e&&e.code))}catch(e){}};od(pr);od(this.base.child('i/'+this.peer));od(this.base.child('l/'+this.peer));this.conn=true}
  connected(){return this.conn}
- peers(){const out=[];for(const k in this.ps){const v=this.ps[k];let pr={};try{pr=JSON.parse(v.j||'{}')}catch(e){}out.push({peer:k,sameTab:k===this.peer,kind:'viewer',presence:pr,uid:v.u})}return out}
- presence(o){this.last=JSON.stringify(o);return this.base.child('p/'+this.peer).set({u:ON.uid,j:this.last,t:SVTS()})}
+ peers(){const out=[];for(const k in this.ps){const v=this.ps[k];let pr={};try{pr=JSON.parse(v.j||'{}')}catch(e){}out.push({peer:k,sameTab:k===this.peer,kind:'viewer',presence:pr,uid:v.u,t:v.t})}return typeof peersClean==='function'?peersClean(this,out):out}
+ presence(o){this.last=JSON.stringify(o);if(this.gone)return null;return this.base.child('p/'+this.peer).set({u:ON.uid,j:this.last,t:SVTS()})}
  emit(t,d){const j=JSON.stringify(d===undefined?null:d);
   if(t==='mb')return this.base.child('l/'+this.peer).set({y:t,j,t:SVTS()});
   const m={f:this.peer,y:t,j,t:SVTS()};if(d&&typeof d.to==='string')return this.base.child('i/'+d.to).push(m);
@@ -3646,7 +3654,7 @@ class FBRoom{
   this.base.child('e').orderByChild('t').endAt(now-60000).limitToFirst(150).once('value').then(s=>{s.forEach(c=>{c.ref.remove().catch(()=>{})})}).catch(()=>{});
   for(const sub of['i','l'])this.base.child(sub).once('value').then(s=>{s.forEach(c=>{if(!this.ps[c.key])c.ref.remove().catch(()=>{})})}).catch(()=>{});
   this.base.child('c').once('value').then(s=>{const ks=[];s.forEach(c=>{ks.push(c.key)});ks.sort();for(const k of ks.slice(0,Math.max(0,ks.length-60)))this.base.child('c/'+k).remove().catch(()=>{})}).catch(()=>{})}
- async leave(){this.conn=false;for(const[r,ev,cb]of this.lst)try{r.off(ev,cb)}catch(e){}this.lst=[];
+ async leave(){this.conn=false;this.gone=1;for(const[r,ev,cb]of this.lst)try{r.off(ev,cb)}catch(e){}this.lst=[];
   for(const p of['p/','i/','l/']){const r=this.base.child(p+this.peer);try{r.onDisconnect().cancel()}catch(e){}try{await r.remove()}catch(e){}}}}
 function heroPack(){return JSON.parse(JSON.stringify({inv,armor,sel,p:{hp:P.hp,food:P.food,sat:P.sat,ki:P.ki,stars:P.stars,learn:P.learn,fx:P.fx,kiLv:P.kiLv},g:{lumi:G.lumi,map:G.map,ord:G.ord,wish:G.wish,egg:G.egg}}))}
 function heroUnpack(h){if(!h)return;inv=Array.from({length:36},(_,i)=>okStack((h.inv||[])[i]));armor=Array.from({length:4},(_,i)=>okStack((h.armor||[])[i]));sel=clamp(h.sel|0,0,8);
@@ -3926,7 +3934,7 @@ function bagNameDlg(){const b=BAGREF;if(!b)return;closeUI();let col=Number.isInt
  setTimeout(()=>{try{if(!touch)$('bagNm').focus()}catch(e){}},50)}
 
 // ---------- Welt-Haken: Truhen, Wandfackeln, Änderungszeit je Chunk (für die gemeinsame Welt) ----------
-const EDTS=[new Map(),new Map(),new Map(),new Map()];
+const EDTS=Array.from({length:6},()=>new Map());
 const edtKey=(dm,cx,cz)=>(dm?dm+':':'')+cx+','+cz;
 function edtSnap(){const o={};for(let dm=0;dm<EDTS.length;dm++)for(const[k,t]of EDTS[dm])o[k]=t;return o}
 {const _ch=WORLD_HOOK.changed;WORLD_HOOK.changed=(x,y,z,old,id,o)=>{if(_ch)_ch(x,y,z,old,id,o);o=o||{};
@@ -3943,7 +3951,7 @@ function hasCompass(){return countItem(235)>0||countItem(236)>0}
 function arrowTo(x,z){const dx=x-P.x,dz=z-P.z;return Math.atan2(-dx,-dz)-P.yaw}
 goalTick=function(){const el=$('goal');if(!playing||(typeof CINE!=='undefined'&&CINE)){el.classList.add('hide');return}const g=navGoal();
  if(!g){el.classList.add('hide');return}const d=Math.hypot(g.x-P.x,g.z-P.z);
- if(!g.soft&&d<(g.pin?6:14)){G.goal=null;toast(g.pin?'📍 Du bist am Ziel!':g.po?'🌀 Hier ist das Portal!':g.home?'🏠 Du bist zu Hause!':g.fr?'Du bist bei '+g.n+'!':'Du bist da! Sprich mit '+g.n+'.');el.classList.add('hide');return}
+ if(!g.soft&&d<(g.pin?6:14)){G.goal=null;toast(g.pin?'📍 Du bist am Ziel!':g.po?'🌀 Hier ist das Portal!':g.home?'🏠 Du bist zu Hause!':g.fr?'Du bist bei '+g.n+'!':g.np||/^(Höhle|Bariu Agims|Tempel|Dorf|Burg|Stamm|Lezha)/.test(g.n)?'🎯 Du bist da!':'Du bist da! Sprich mit '+g.n+'.');el.classList.add('hide');return}
  if(hasCompass()||(g.soft&&d<12)){el.classList.add('hide');return}
  el.classList.remove('hide');el.innerHTML=`<span style="transform:rotate(${-arrowTo(g.x,g.z)}rad)">⬆</span> ${esc(g.n)} · ${Math.round(d)} m`};
 updCompass=function(){const c=$('comp');const r=countItem(236)>0,n=countItem(235)>0;if(!r&&!n){c.style.display='none';return}c.style.display='';
@@ -3954,6 +3962,7 @@ function navPick(){if(dlgOpen||ui||learnOpen||!playing)return;const o=[];
  if(!DIM){o.push({t:'🏠 Zuhause',f:()=>navSet({x:P.spawn.x,z:P.spawn.z,n:'🏠 Zuhause',home:1})});
   const sg=storyGoal();if(sg.x!==undefined)o.push({t:'📖 '+sg.n,f:()=>navSet({x:sg.x,z:sg.z,n:sg.n})});
   if(countItem(236)>0||G.open)o.push({t:'🌈 Regenbogeninsel',f:()=>navSet({x:RC.x+.5,z:RC.z+.5,n:'🌈 Regenbogeninsel'})})}
+ for(const q of DIM<4?mapPlaces():[])o.push({t:q.e+' '+q.n,f:()=>navSet({x:q.x,z:q.z,n:q.n})});
  const p=nearPortal();if(p)o.push({t:'🌀 Nächstes Portal',f:()=>navSet({x:p.x,z:p.z,n:'🌀 Portal',po:1})});
  if(typeof remotes!=='undefined')for(const[k,r]of remotes)if((r.d|0)===DIM)o.push({t:'🧑 '+r.nm,f:()=>navSet({x:r.tx,z:r.tz,n:r.nm,fr:k})});
  if(G.map)o.push({t:'🗺️ Auf der Karte wählen',f:()=>{wmOpen();WM.pick=1;wmPanel()}});
@@ -3967,20 +3976,22 @@ for(const id of['goal','comp'])$(id).addEventListener('click',e=>{e.stopPropagat
 const XR=1024,XS=2,XD={},DBG={1:'#2a0d08',2:'#0b0820',3:'#14151b'},DNAME={1:'🔥 Feuerwelt',2:'⭐ Sternenplanet',3:'🌙 Mond'};
 function xdGet(d){return XD[d]||(XD[d]={s:new Set(),q:[],cv:null,cx:null})}
 function xdOrigin(d){G.exo=G.exo&&typeof G.exo==='object'?G.exo:{};let o=G.exo[d];if(!o||!isFinite(o.x)||!isFinite(o.z))o=G.exo[d]={x:Math.round(P.x/16)*16,z:Math.round(P.z/16)*16};return o}
-function xdLoad(){for(const d of[1,2,3]){const X=xdGet(d),a=G.exd&&Array.isArray(G.exd[d])?G.exd[d].filter(k=>typeof k==='number'):[];X.s=new Set(a);X.q=[...X.s];if(X.cx)X.cx.clearRect(0,0,X.cv.width,X.cv.height)}}
+function xdLoad(){for(const d of[1,2,3,4,5]){const X=xdGet(d),a=G.exd&&Array.isArray(G.exd[d])?G.exd[d].filter(k=>typeof k==='number'):[];X.s=new Set(a);X.q=[...X.s];if(X.cx)X.cx.clearRect(0,0,X.cv.width,X.cv.height)}}
 function xdAdd(d,cx,cz){const X=xdGet(d),k=exKey(cx,cz);if(X.s.has(k))return;X.s.add(k);G.exd=G.exd&&typeof G.exd==='object'?G.exd:{};(G.exd[d]||(G.exd[d]=[])).push(k);X.q.push(k)}
-function xdExplore(){if(!DIM)return;xdOrigin(DIM);const cx=Math.floor(P.x/16),cz=Math.floor(P.z/16);for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++)if(a*a+b*b<=10)xdAdd(DIM,cx+a,cz+b)}
+function xdExplore(){if(!DIM)return;if(DIM>=4){eraMapAll(DIM);return}xdOrigin(DIM);const cx=Math.floor(P.x/16),cz=Math.floor(P.z/16);for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++)if(a*a+b*b<=10)xdAdd(DIM,cx+a,cz+b)}
 function moonH(x,z){let h=40+fbm(x*.02,z*.02,601)*8;const gx=Math.floor(x/40),gz=Math.floor(z/40);
  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const X=gx+a,Z=gz+b;if(h2(X,Z,602)>.55)continue;const ccx=X*40+20+(h2(X,Z,603)-.5)*20,ccz=Z*40+20+(h2(X,Z,604)-.5)*20,rr=6+h2(X,Z,605)*12,k=Math.hypot(x-ccx,z-ccz)/rr;
   if(k<1)h-=(1-k*k)*rr*.45;else if(k<1.25)h+=(1.25-k)*2}return h}
 function mapColD(d,x,z){if(d===1){const c=fireCol(x,z);if(c.p)return[64,20,16];if(c.f<LAVA_F||(vn(x*.09,z*.09,304)>.62&&c.f>=LAVA_F-1))return[250,120+(h2(x,z,7)*40|0),30];const v=clamp((c.f-LAVA_F)*4,0,40);return[110+v,34+v*.4,26]}
  if(d===2){const c=starCol(x,z);if(!c)return h2(x,z,77)>.993?[230,230,255]:[16,10,40];const k=c.k;return[120+80*k|0,96+60*k|0,210+30*k|0]}
+ if(d>=4)return eraMapCol(d,x,z);
  const h=moonH(x,z),v=clamp(118+(h-40)*6,60,210)|0;return[v,v,v+10]}
 function xdWork(n){if(!DIM)return;const X=xdGet(DIM);if(!X.q.length)return;if(!X.cv){X.cv=document.createElement('canvas');X.cv.width=X.cv.height=XR*2/XS;X.cx=X.cv.getContext('2d')}const o=xdOrigin(DIM);
  while(n-->0&&X.q.length){const k=X.q.shift(),cx=Math.floor(k/8192)-4096,cz=k%8192-4096,px=(cx*16-o.x+XR)/XS,pz=(cz*16-o.z+XR)/XS;if(px<0||pz<0||px>=X.cv.width||pz>=X.cv.height)continue;
   const id=X.cx.createImageData(8,8),dd=id.data;for(let j=0;j<8;j++)for(let i=0;i<8;i++){const c=mapColD(DIM,cx*16+i*2+1,cz*16+j*2+1),q=(j*8+i)*4;dd[q]=c[0];dd[q+1]=c[1];dd[q+2]=c[2];dd[q+3]=255}X.cx.putImageData(id,px,pz)}}
 function mapOver(g,sx,sy,dpr,W,Hh){// Portale, eigenes Ziel
  for(const p of(G.portals||[])[DIM]||[]){const X=sx(p.x),Y=sy(p.z);if(X<-40||Y<-40||X>W+40||Y>Hh+40)continue;mapIco(g,X,Y,'🌀',DIM?'Portal':'',dpr);WM.hits.push({x:X/dpr,y:Y/dpr,p:{k9:'po',x:p.x,z:p.z,n:'🌀 Portal'}})}
+ for(const q of mapPlaces()){const X=sx(q.x),Y=sy(q.z);if(X<-40||Y<-40||X>W+40||Y>Hh+40)continue;mapIco(g,X,Y,q.e,q.n,dpr);WM.hits.push({x:X/dpr,y:Y/dpr,p:{k9:'pl',x:q.x,z:q.z,n:q.n,e:q.e,txt:q.txt}})}
  const gl=G.goal;if(gl&&gl.pin&&(gl.d|0)===DIM){const X=sx(gl.x),Y=sy(gl.z);mapIco(g,X,Y,'📍','Mein Ziel',dpr,true)}}
 const _wmDraw9=wmDraw;
 wmDraw=function(){const c=$('wmC');if(!c||!WM.open)return;
@@ -3993,19 +4004,21 @@ wmDraw=function(){const c=$('wmC');if(!c||!WM.open)return;
  {const Xp=sx(P.x),Yp=sy(P.z),f=fwdV(),a=Math.atan2(f.z,f.x);g.save();g.translate(Xp,Yp);g.rotate(a);g.fillStyle='#ffd23a';g.strokeStyle='#000';g.lineWidth=2.5*dpr;g.beginPath();g.moveTo(14*dpr,0);g.lineTo(-9*dpr,-9*dpr);g.lineTo(-4*dpr,0);g.lineTo(-9*dpr,9*dpr);g.closePath();g.fill();g.stroke();g.restore()}
  g.fillStyle='rgba(255,255,255,.75)';g.font=`800 ${11*dpr}px Nunito,sans-serif`;g.textAlign='left';g.textBaseline='bottom';g.fillText('N ↑',8*dpr,Hh-6*dpr)};
 const _wmOpen9=wmOpen;
-wmOpen=function(fly){WM.pick=0;WM.tap=null;_wmOpen9(fly);if(!WM.open)return;if(DIM){const p=nearPortal(),pts=[[P.x,P.z]];if(p&&Math.hypot(p.x-P.x,p.z-P.z)<600)pts.push([p.x,p.z]);wmFit(pts);WM.s=Math.min(WM.s,2);wmPanel()}};
+wmOpen=function(fly){WM.pick=0;WM.tap=null;_wmOpen9(fly);if(!WM.open)return;if(DIM){const p=nearPortal(),pts=[[P.x,P.z]];if(p&&Math.hypot(p.x-P.x,p.z-P.z)<600)pts.push([p.x,p.z]);for(const q of mapPlaces())if(DIM>=4||Math.hypot(q.x-P.x,q.z-P.z)<500)pts.push([q.x,q.z]);wmFit(pts);WM.s=Math.min(WM.s*(DIM>=4?1.12:1),2);wmPanel()}};
 const _wmPanel9=wmPanel;
 wmPanel=function(){const p=WM.sel,t=WM.tap;let h;
  if(WM.pick&&!p)h=`<div class="wtx"><b>📍 Tippe auf die Karte, wo du hin willst.</b></div>`;
  else if(p&&p.k9==='po'){const d=Math.round(Math.hypot(p.x-P.x,p.z-P.z));h=`<div class="wtx"><small>🌀 Portal · ${d} m</small>Durch dieses Portal kommst du ${DIM?'zurück in die Oberwelt':'in eine andere Welt'}.</div><button class="bt" data-w9="po">🎯 Hinlaufen</button>`}
+ else if(p&&p.k9==='pl'){const d=Math.round(Math.hypot(p.x-P.x,p.z-P.z));h=`<div class="wtx"><small>${p.e} ${esc(p.n)} · ${d} m</small>${esc(p.txt||'')}</div><button class="bt pri" data-w9="pl">🎯 Hinlaufen</button>`}
  else if(!p&&t){const d=Math.round(Math.hypot(t.x-P.x,t.z-P.z));h=`<div class="wtx"><small>📍 ${d} m entfernt</small>Willst du hier hin?</div><button class="bt pri" data-w9="pin">📍 Hier ein Ziel setzen</button>`}
- else if(!p&&DIM)h=`<div class="wtx"><small>${DNAME[DIM]||''}</small>Hier siehst du, wo du schon warst. 🌀 ist ein Portal. Tippe irgendwo hin, um ein Ziel zu setzen.</div>${nearPortal()?'<button class="bt" data-w9="po0">🌀 Zum Portal</button>':''}<button class="bt" data-w9="home">🏠 Nach Hause</button>`;
+ else if(!p&&DIM)h=`<div class="wtx"><small>${DNAME[DIM]||''}</small>${DIM>=4?'Das ist die Karte aus dieser Zeit. Tippe auf einen Ort, dann zeigt dir der Pfeil den Weg.':'Hier siehst du, wo du schon warst. 🌀 ist ein Portal. Tippe irgendwo hin, um ein Ziel zu setzen.'}</div>${nearPortal()?'<button class="bt" data-w9="po0">🌀 Zum Portal</button>':''}<button class="bt" data-w9="home">🏠 Nach Hause</button>`;
  if(h===undefined){_wmPanel9();return}$('wmB').innerHTML=h};
 {const c=$('wmC');c.addEventListener('pointerup',e=>{if(!WM.open)return;if(WM.moved>=8||WM.sel){WM.tap=null;return}const r=c.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
   WM.tap={x:WM.cx+(x-r.width/2)/WM.s,z:WM.cz+(y-r.height/2)/WM.s};if(WM.pick){const t=WM.tap;navSet({x:t.x,z:t.z,n:'📍 Mein Ziel',pin:1},'📍 Ziel gesetzt! Folge dem Pfeil.');wmClose();return}wmPanel()})}
 $('wmap').addEventListener('click',e=>{const b=e.target.closest('[data-w9],[data-z]');if(!b)return;
  if(b.dataset.z==='0'){if(DIM){WM.cx=P.x;WM.cz=P.z}return}if(b.dataset.z)return;const k=b.dataset.w9;
  if(k==='po'&&WM.sel){const p=WM.sel;wmClose();navSet({x:p.x,z:p.z,n:'🌀 Portal',po:1});return}
+ if(k==='pl'&&WM.sel){const p=WM.sel;wmClose();navSet({x:p.x,z:p.z,n:p.n});return}
  if(k==='po0'){const p=nearPortal();wmClose();if(p)navSet({x:p.x,z:p.z,n:'🌀 Portal',po:1});return}
  if(k==='pin'&&WM.tap){const t=WM.tap;wmClose();navSet({x:t.x,z:t.z,n:'📍 Mein Ziel',pin:1},'📍 Ziel gesetzt! Folge dem Pfeil.');return}
  if(k==='home'){wmClose();homeAsk();return}});
@@ -4295,25 +4308,33 @@ const _storyTick11=storyTick;storyTick=function(dt){_storyTick11(dt);try{
  }catch(e){}};
 
 // ---------- 4) Tempel und Großmeister in den Welten ----------
-let gmMob=null,gmT=0;
-function gmGround(x,z,d){if(d===1)return 40;for(let y=H-3;y>2;y--){if(solidAt(x,y,z))return Math.min(y+1,H-8)}return 50}
-function gmBuild(d,k){const a=G.gmAt[d],g=GMS[k];const y=gmGround(a.x,a.z,d);a.y=y;
+let gmMob=null,gmT=0,gmHint=-1;
+const gmWo=d=>d===3?'auf dem Mond':d===1?'in der Feuerwelt':'auf dem Sternenplanet';
+function gmGround(x,z,d){if(d===1){let f=0;for(let a=-4;a<=4;a+=2)for(let b=-4;b<=4;b+=2)f=Math.max(f,fireCol(x+a,z+b).f);return Math.max(LAVA_F+2,f+1)}for(let y=H-3;y>2;y--){if(solidAt(x,y,z))return Math.min(y+1,H-8)}return 50}
+// Steht hier schon ein Tempel? (In der Feuerwelt standen sie bis Version 12.2 auf Höhe 40.)
+function gmBuilt(d,k,a){for(const y of d===1?[gmGround(a.x,a.z,d),40]:[gmGround(a.x,a.z,d)])if(getB(a.x,y-1,a.z)===GMS[k].lamp){a.y=y;return true}return false}
+function gmBuild(d,k,a){const g=GMS[k];const y=gmGround(a.x,a.z,d);a.y=y;
  for(let dx=-4;dx<=4;dx++)for(let dz=-4;dz<=4;dz++){setB(a.x+dx,y-1,a.z+dz,Math.abs(dx)===4||Math.abs(dz)===4?41:g.tile);for(let h=0;h<5;h++)setB(a.x+dx,y+h,a.z+dz,0)}
  for(const[dx,dz]of[[4,4],[-4,4],[4,-4],[-4,-4]]){setB(a.x+dx,y,a.z+dz,41);setB(a.x+dx,y+1,a.z+dz,g.lamp)}
- setB(a.x,y-1,a.z,g.lamp);a.b=1}
-// Tempel-Ort hängt nur von der Welt ab (alle Spieler finden denselben Tempel): nächster Punkt in einem 160er-Raster
-function gmSpot(d,px,pz){const C=160,h=(a,b)=>{let x=(SEED^(a*73856093)^(b*19349663)^(d*83492791))>>>0;x=Math.imul(x^(x>>>16),2246822507)>>>0;x=Math.imul(x^(x>>>13),3266489909)>>>0;return((x^(x>>>16))>>>0)/4294967296};
- let best=null;const cx=Math.floor(px/C),cz=Math.floor(pz/C);for(let i=cx-1;i<=cx+1;i++)for(let j=cz-1;j<=cz+1;j++){const x=i*C+24+Math.floor(h(i,j)*112),z=j*C+24+Math.floor(h(j,i+7)*112),dd=Math.hypot(x-px,z-pz);if(dd<30)continue;if(!best||dd<best.dd)best={x,z,dd}}
+ setB(a.x,y-1,a.z,g.lamp)}
+// Tempel-Orte hängen nur von der Welt ab: in jedem Feld eines 160er-Rasters steht einer. Alle Spieler finden dieselben Tempel.
+const GMC=160,gmH=(d,a,b)=>{let x=(SEED^(a*73856093)^(b*19349663)^(d*83492791))>>>0;x=Math.imul(x^(x>>>16),2246822507)>>>0;x=Math.imul(x^(x>>>13),3266489909)>>>0;return((x^(x>>>16))>>>0)/4294967296};
+const gmCell=(d,i,j)=>({x:i*GMC+24+Math.floor(gmH(d,i,j)*112),z:j*GMC+24+Math.floor(gmH(d,j,i+7)*112)});
+function gmSpot(d,px,pz,min=0){let best=null;const cx=Math.floor(px/GMC),cz=Math.floor(pz/GMC);for(let i=cx-1;i<=cx+1;i++)for(let j=cz-1;j<=cz+1;j++){const c=gmCell(d,i,j),dd=Math.hypot(c.x-px,c.z-pz);if(dd<min)continue;if(!best||dd<best.dd)best={x:c.x,z:c.z,dd}}
  return{x:best.x,z:best.z}}
-function gmTick(dt){gmT-=dt;if(gmT>0)return;gmT=.5;if(!started||stCh()<12)return;
+const gmOk=(d,a)=>{if(!a||!isFinite(a.x)||!isFinite(a.z))return false;const c=gmCell(d,Math.floor(a.x/GMC),Math.floor(a.z/GMC));return c.x===a.x&&c.z===a.z};
+// Welcher Tempel gilt gerade? Immer der nächste. Er wechselt erst, wenn ein anderer deutlich näher ist.
+function gmAtNow(d){G.gmAt=G.gmAt||{};let a=G.gmAt[d];if(!gmOk(d,a))a=null;const n=gmSpot(d,P.x,P.z);if(!a||Math.hypot(n.x-P.x,n.z-P.z)<.6*Math.hypot(a.x-P.x,a.z-P.z))a=G.gmAt[d]=n;return a}
+function gmTick(dt){gmT-=dt;if(gmT>0)return;gmT=.5;if(!started)return;
  if(gmMob&&(!MOBS.includes(gmMob)||gmMob.dim!==DIM)){if(MOBS.includes(gmMob))removeMob(gmMob);gmMob=null}
- const k=gmOfDim(DIM);if(k<0||!DIM)return;G.gmAt=G.gmAt||{};
- if(!G.gmAt[DIM]){G.gmAt[DIM]=gmSpot(DIM,P.x,P.z);
-  if(gmNext()===k){G.goal={x:G.gmAt[DIM].x+.5,z:G.gmAt[DIM].z+.5,n:GMS[k].n};setTimeout(()=>toast(`${GMS[k].e} Hier in der Welt wohnt ${GMS[k].n}! 🎯 Folge dem Pfeil zum Tempel.`),1500)}}
- const a=G.gmAt[DIM],dist=Math.hypot(a.x-P.x,a.z-P.z);
- if(dist<70&&CH.get(ck(a.x>>4,a.z>>4))){if(!a.b)gmBuild(DIM,k);if(!gmMob){gmMob=spawnMob('dorf',a.x+.5,a.y,a.z+.5,{prof:'gm'+k,name:GMS[k].n,home:{x:a.x+.5,z:a.z+.5}});gmMob.dim=DIM}}
+ const k=gmOfDim(DIM);if(k<0||!DIM){gmHint=-1;return}
+ const g=GMS[k],a=gmAtNow(DIM),dist=Math.hypot(a.x-P.x,a.z-P.z),mine=stCh()>=12&&gmNext()===k;
+ if(gmHint!==DIM&&!loading){gmHint=DIM;const nk=gmNext();setTimeout(()=>{if(gmDone(k))return;toast(mine?`${g.e} ${gmWo(DIM)[0].toUpperCase()+gmWo(DIM).slice(1)} wohnt ${g.n}! 🎯 Folge dem Pfeil und dem Lichtstrahl zum Tempel.`:stCh()<12?`${g.e} Hier wohnt ${g.n}. ${g.art==='die'?'Sie':'Er'} kämpft erst mit dir, wenn du alle Orden hast.`:`${g.e} ${g.n} kämpft erst mit dir, wenn du ${GMS[nk].n} besiegt hast. ${GMS[nk].art==='die'?'Sie':'Er'} wohnt ${gmWo(GMS[nk].d)}.`)},1500)}
+ if(gmMob&&(gmMob.gx!==a.x||gmMob.gz!==a.z)){removeMob(gmMob);gmMob=null}
+ if(dist<70&&CH.get(ck(a.x>>4,a.z>>4))){if(!gmBuilt(DIM,k,a)){gmBuild(DIM,k,a);if(dist<7&&P.y<a.y+.05){P.y=a.y+.05;P.vy=0;P.fallY=P.y}}if(!gmMob){gmMob=spawnMob('dorf',a.x+.5,a.y,a.z+.5,{prof:'gm'+k,name:g.n,home:{x:a.x+.5,z:a.z+.5}});Object.assign(gmMob,{dim:DIM,gx:a.x,gz:a.z})}}
  else if(gmMob&&dist>110){removeMob(gmMob);gmMob=null}
- if(gmNext()===k&&!G.goal&&dist>12)G.goal={x:a.x+.5,z:a.z+.5,n:GMS[k].n}}
+ const gl=G.goal,own=gl&&gl.gm&&(gl.d|0)===DIM;if(own&&!mine)G.goal=null;
+ else if(mine&&dist>20&&(!gl||(gl.d|0)!==DIM||(own&&(gl.x!==a.x+.5||gl.z!==a.z+.5))))G.goal={x:a.x+.5,z:a.z+.5,n:g.n,d:DIM,gm:1}}
 
 // ---------- 5) Gespräch mit einem Großmeister ----------
 const _storyTalk11=storyTalk;storyTalk=function(m){const pr=m.prof||'';if(pr.startsWith('gm')){gmTalk(m,+pr.slice(2));return true}return _storyTalk11(m)};
@@ -4355,7 +4376,7 @@ const _altarUse11=altarUse;altarUse=function(){if(DRG){toast('Ein Drache ist sch
  if(stCh()<13)return _altarUse11();
  dlg('Drachenaltar',`<p>Welchen Drachen willst du rufen?</p><p>🌑 Der <b>Schattendrache</b> ist viel stärker als der Lavadrache. Bei jedem Viertel seiner Kraft baut er einen <b>Lern-Schild</b> auf.</p>`,
   [{t:'🌑 Schattendrache!',c:'pri',f:()=>{startShadow();lockPointer()}},{t:'🔥 Lavadrache',f:()=>{startDragon();lockPointer()}},{t:'Noch nicht'}])};
-function startShadow(){startDragon();const D=DRG;if(!D)return;D.shadow=1;D.max=D.hp=340;
+function startShadow(){startDragon();const D=DRG;if(!D)return;D.shadow=1;D.max=D.hp=440;
  for(const m of D.mats){if(m.color&&m.color.lerp)m.color.lerp(new THREE.Color(0x3a1a6a),.72);if(m.emissive)m.emissive.setHex(0)}
  for(const c of D.cry){c.m.children.forEach(x=>x.material&&x.material.color&&x.material.color.setHex(0xb07aff));c.beam.material.color.setHex(0xb07aff)}
  toast('🌑 Der Schattendrache erscheint! Zerstöre die 4 Kristalle – und löse die Aufgaben, wenn er seinen Schild aufbaut!')}
@@ -4798,7 +4819,7 @@ $('chat').addEventListener('click',e=>{const el=e.target.closest('[data-c]');if(
 // Albanische Sätze: Standard-Schreibweise, Kosovo-Wörter (z. B. „Qysh je?“). Fakten: gesichert oder als „Die Albaner erzählen …“ gekennzeichnet. Kampf gegen die Kulshedra = albanische Sage.
 
 // ---------- Welt 4: Dardania ----------
-DIMS[4]={n:'Dardania (um 360 v. Chr.)',sky:0x8ec9ff,min:.5,day:.92};CHS.push(new Map());EDS.push(new Map());try{EDTS.push(new Map())}catch(e){}try{DNAME[4]='🏛️ Dardania'}catch(e){}
+try{DNAME[4]='🏛️ Dardania'}catch(e){}
 const DVH=40,DWL=SEA+3,DRAD=200;
 const smst=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)};
 const drX=z=>40+Math.sin(z*.02)*12;
@@ -4811,16 +4832,19 @@ function dHt(x,z){let h=SEA+5+fbm(x*.015,z*.015,701)*9;const d=Math.hypot(x,z),r
  if(r>165){const t=smst(165,195,r);h=h*(1-t)+(SEA-8)*t}
  return Math.max(3,Math.min(H-6,Math.floor(h)))}
 // Bauwerke einmal berechnen, nach Chunk sortiert
-const DSTR=new Map();
-function dPut(x,y,z,id){const k=ck(x>>4,z>>4);let a=DSTR.get(k);if(!a)DSTR.set(k,a=[]);a.push(x,y,z,id)}
+const DSTR=new Map(),ETOP4=new Map();let DSTRS=null;
+function dPut(x,y,z,id){{const q=x+','+z,t=ETOP4.get(q);if(id&&(!t||y>=t[0]))ETOP4.set(q,[y,id])}const k=ck(x>>4,z>>4);let a=DSTR.get(k);if(!a)DSTR.set(k,a=[]);a.push(x,y,z,id)}
+// Einrichtung: Teppich, Bett, Truhe, Tisch und etwas Besonderes. (dx,dz) zeigt zur Tür. B = 5×5 Innenraum
+function eraRoom(put,cx,V,cz,dx,dz,v){const at=(f,s,y,id)=>put(cx+(dx?-dx*f:s),V+y,cz+(dz?-dz*f:s),id); // f = nach hinten, s = zur Seite
+ for(let f=-1;f<=1;f++)for(let s=-1;s<=1;s++)at(f,s,0,f||s?137:50);at(2,-2,1,51);at(2,2,1,48);at(2,0,1,v===0?49:v===1?70:v===2?98:46);at(-1,2,1,17);at(0,2,1,17);at(-2,-2,1,v&1?70:99);if(v>1)at(0,2,2,98)}
 const DHOUSE=[[-17,-6],[17,-6],[-17,10],[17,10],[-8,-20],[8,-20]];
-(function dBuild(){const V=DVH;
+function dBuild(){DSTRS=SEED;DSTR.clear();ETOP4.clear();const V=DVH;
  // Palisade mit Tor im Süden
  for(let x=-31;x<=31;x++)for(let z=-31;z<=31;z++){const d=Math.hypot(x,z);if(d<29.5||d>=30.6)continue;if(z>0&&Math.abs(x)<=2)continue;for(let y=V+1;y<=V+3;y++)dPut(x,y,z,15);if((x+z)%2===0)dPut(x,V+4,z,15)}
  // Häuser
  for(const[cx,cz]of DHOUSE){for(let x=cx-3;x<=cx+3;x++)for(let z=cz-3;z<=cz+3;z++){const bx=x===cx-3||x===cx+3,bz=z===cz-3||z===cz+3;if(bx||bz)for(let y=V+1;y<=V+3;y++)dPut(x,y,z,bx&&bz?15:17);else for(let y=V+1;y<=V+3;y++)dPut(x,y,z,0)}
   const dx=Math.abs(cx)>Math.abs(cz)?-Math.sign(cx):0,dz=dx?0:-Math.sign(cz);for(let y=V+1;y<=V+2;y++)dPut(cx+dx*3,y,cz+dz*3,0);dPut(cx-dx*3+(dx?0:0),V+2,cz-dz*3,45);
-  for(let x=cx-4;x<=cx+4;x++)for(let z=cz-4;z<=cz+4;z++)dPut(x,V+4,z,70);for(let x=cx-2;x<=cx+2;x++)for(let z=cz-2;z<=cz+2;z++)dPut(x,V+5,z,70);dPut(cx,V+6,cz,70);dPut(cx,V+3,cz,118)}
+  for(let x=cx-4;x<=cx+4;x++)for(let z=cz-4;z<=cz+4;z++)dPut(x,V+4,z,70);for(let x=cx-2;x<=cx+2;x++)for(let z=cz-2;z<=cz+2;z++)dPut(x,V+5,z,70);dPut(cx,V+6,cz,70);dPut(cx,V+3,cz,118);eraRoom(dPut,cx,V,cz,dx,dz,(cx*7+cz*3)&3)}
  // Brunnen in der Mitte
  for(let x=-1;x<=1;x++)for(let z=-1;z<=1;z++){if(x||z){dPut(x,V,z,4);dPut(x,V+1,z,4)}else{dPut(0,V,0,13);dPut(0,V-1,0,13);dPut(0,V-2,0,13)}}
  // Weizenfeld mit Wasserrinne
@@ -4832,8 +4856,8 @@ const DHOUSE=[[-17,-6],[17,-6],[-17,10],[17,10],[-8,-20],[8,-20]];
  // Zelte der drei Stammesführer
  for(const[x0,z0,col]of[[60,70,50],[100,-25,50],[-35,-95,50]]){const y0=dHt(x0+3,z0);for(let dx=0;dx<=2;dx++)for(let dz=-1;dz<=1;dz++){dPut(x0+3+dx,y0+1,z0+dz,dz===0&&dx===0?0:col);dPut(x0+3+dx,y0+2,z0+dz,dx===1||dz===0?col:0)}dPut(x0+4,y0+3,z0,col);dPut(x0+4,y0+1,z0,118)}
  // Eingang zur Höhle der Kulshedra
- for(let z=-140;z<=-124;z++)for(let x=-2;x<=2;x++)for(let y=DVH+1;y<=DVH+4;y++)dPut(x,y,z,0);for(let z=-126;z>=-138;z-=4){dPut(-3,DVH+3,z,118);dPut(3,DVH+3,z,118)}for(let z=-104;z>=-122;z-=6){dPut(-4,DVH+3,z,118);dPut(4,DVH+3,z,118)}})();
-function genDard(cx,cz){const d=new Uint8Array(16*16*H),x0=cx*16,z0=cz*16,I=(lx,y,lz)=>(y*16+lz)*16+lx;
+ for(let z=-140;z<=-124;z++)for(let x=-2;x<=2;x++)for(let y=DVH+1;y<=DVH+4;y++)dPut(x,y,z,0);for(let z=-126;z>=-138;z-=4){dPut(-3,DVH+3,z,118);dPut(3,DVH+3,z,118)}for(let z=-104;z>=-122;z-=6){dPut(-4,DVH+3,z,118);dPut(4,DVH+3,z,118)}}
+function genDard(cx,cz){if(DSTRS!==SEED)dBuild();const d=new Uint8Array(16*16*H),x0=cx*16,z0=cz*16,I=(lx,y,lz)=>(y*16+lz)*16+lx;
  for(let lz=0;lz<16;lz++)for(let lx=0;lx<16;lx++){const x=x0+lx,z=z0+lz,h=dHt(x,z),r=Math.hypot(x,z),dr=Math.abs(x-drX(z)),river=dr<8&&Math.hypot(x,z)>34,ocean=r>180;
   d[I(lx,0,lz)]=12;for(let y=1;y<=h;y++){let id=y<h-3?3:2;if(y===h){id=(river||ocean)&&h<=DWL+1?5:h>DVH+30?9:h>DVH+20?3:1}d[I(lx,y,lz)]=id}
   if(river&&h<DWL)for(let y=h+1;y<=DWL;y++)d[I(lx,y,lz)]=13;if(ocean&&h<SEA)for(let y=h+1;y<=SEA;y++)d[I(lx,y,lz)]=13;
@@ -4844,8 +4868,8 @@ function genDard(cx,cz){const d=new Uint8Array(16*16*H),x0=cx*16,z0=cz*16,I=(lx,
    for(let y=h+1;y<=h+th;y++)d[I(lx,y,lz)]=15;for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++)for(let c=-1;c<=2;c++){if(Math.abs(a)+Math.abs(b)+Math.abs(c)>3)continue;const yy=h+th+c;if(yy<H&&!d[I(lx+a,yy,lz+b)])d[I(lx+a,yy,lz+b)]=16}}}
  const S=DSTR.get(ck(cx,cz));if(S)for(let i=0;i<S.length;i+=4){const lx=S[i]-x0,lz=S[i+2]-z0,y=S[i+1];if(lx>=0&&lx<16&&lz>=0&&lz<16&&y>0&&y<H)d[I(lx,y,lz)]=S[i+3]}
  return mkChunk(cx,cz,d)}
-{const _gc=genChunk;genChunk=function(cx,cz){return DIM===4?genDard(cx,cz):_gc(cx,cz)}}
-{const _dv=dimVis;dimVis=function(){_dv();if(DIM===4){try{sunM.visible=moonM.visible=true;for(const c of clouds)c.visible=true}catch(e){}}}}
+{const _gc=genChunk;genChunk=function(cx,cz){return DIM===5?genKru(cx,cz):DIM===4?genDard(cx,cz):_gc(cx,cz)}}
+{const _dv=dimVis;dimVis=function(){_dv();if(DIM>=4){try{sunM.visible=moonM.visible=true;for(const c of clouds)c.visible=true}catch(e){}}}}
 
 // ---------- Leute in Dardania (mit Plis, der weißen albanischen Filzmütze) ----------
 const W_=0xf4f0e6,RED=0xc8202a;
@@ -4902,7 +4926,7 @@ function profSpot(){if(G.profAt&&G.profAt.w===SEED)return G.profAt;const s=P.spa
 const _sg12=storyGoal;storyGoal=function(){const st=stCh(),T=TR();
  if(st===15){const ps=profSpot();if((T.q|0)<2||(!countItem(289)&&!creativeMode()))return{c:15,t:CHT[15],txt:'Professor Arbër wartet bei deinem Zuhause. Er hat eine Zeitmaschine erfunden!',x:ps.x+.5,z:ps.z+.5,n:'Professor Arbër'};return{c:15,t:CHT[15],txt:'Nimm die Zeitmaschine in die Hand und benutze sie. Reise zu den Dardanern!'}}
  if(st===16){if(DIM!==4)return{c:16,t:CHT[16],txt:countItem(290)||creativeMode()?'Nimm die Zeitmaschine in die Hand und reise nach Dardania.':'Bestehe eine Prüfung bei Lehrerin Lena. Dann bekommst du Zeitstaub für die Zeitmaschine.'};const g=dTarget();return{c:16,t:CHT[16],txt:g?g.txt:'Erkunde Dardania!'}}
- if(st>=17)return{c:17,t:CHT[17],txt:'Du bist der Dragua von Dardania! Bald kann die Zeitmaschine noch weiter reisen … (Skanderbeg kommt bald)'};
+ if(st>=17)return{c:17,t:CHT[17],txt:'Du bist der Dragua von Dardania! Die Zeitmaschine kann jetzt noch weiter reisen.'};
  return _sg12()};
 function dTarget(){const T=TR(),q=T.q|0,f=n=>DPPL.find(a=>a.p===n);const t=(p,txt)=>{const a=f(p);return{x:a.x+.5,z:a.z+.5,n:a.n,txt}};
  if(q<=3)return t('dd_elder','Sprich mit Plaku Dardan, dem Dorfältesten, am Brunnen.');
@@ -4926,16 +4950,17 @@ function trTick(dt){trT+=dt;const st=stCh(),T=TR();
 setInterval(()=>{try{if(started&&playing)trTick(.5)}catch(e){blog('err','Zeitreise: '+e.message)}},500);
 // Zeitmaschine benutzen
 {const _su=sysUseItem;sysUseItem=function(s,itm,hb){if(s&&s.id===289){timeOpen();return true}return _su(s,itm,hb)}}
-function timeOpen(){if(DIM===4){dlg('⏳ Zeitmaschine','<p>Zurück in die Gegenwart?</p>',[{t:'🏠 Ja, nach Hause',c:'pri',f:()=>timeGo(0)},{t:'Noch bleiben'}]);return}
+function timeOpen(){if(DIM>=4){dlg('⏳ Zeitmaschine','<p>Zurück in die Gegenwart?</p>',[{t:'🏠 Ja, nach Hause',c:'pri',f:()=>timeGo(0)},{t:'Noch bleiben'}]);return}
  if(DIM!==0){toast('Die Zeitmaschine funktioniert nur in der Oberwelt.');return}const n=countItem(290),free=creativeMode();
  dlg('⏳ Zeitmaschine',`<p>Wohin – oder besser: <b>wann</b> – willst du reisen? Eine Reise kostet <b>1 Zeitstaub</b> ⏳ (du hast ${n}). Zeitstaub bekommst du für jede bestandene Prüfung bei Lehrerin Lena.</p><p>👫 Freunde in deiner Welt können <b>kostenlos mitreisen</b>.</p>
   <div class="eras"><button class="bt big pri" data-era="dard"${n<1&&!free?' disabled':''}>🏛️ Um 360 v. Chr. – Dardania<br><small>Bei den Dardanern und König Bardhyl</small></button>
-  <button class="bt big" disabled>⚔️ Um 1450 – Skanderbeg<br><small>kommt bald</small></button><button class="bt big" disabled>🦅 1912 – Albaniens Unabhängigkeit<br><small>kommt bald</small></button></div>`,[{t:'Abbrechen'}])}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-era]');if(!b)return;e.stopPropagation();if(!creativeMode()){if(countItem(290)<1){toast('Du brauchst Zeitstaub.');return}takeItem(290,1)}dlgClose();timeGo(4)},true);
+  <button class="bt big${skFrei()?' pri':''}" data-era="skend"${!skFrei()||(n<1&&!free)?' disabled':''}>⚔️ 1443 – Skënderbeu<br><small>${skFrei()?'In der Burg von Kruja':'Besiege zuerst die Kulshedra in Dardania'}</small></button><button class="bt big" disabled>🦅 1912 – Albaniens Unabhängigkeit<br><small>kommt bald</small></button></div>`,[{t:'Abbrechen'}])}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-era]');if(!b)return;e.stopPropagation();if(!creativeMode()){if(countItem(290)<1){toast('Du brauchst Zeitstaub.');return}takeItem(290,1)}dlgClose();timeGo(b.dataset.era==='skend'?5:4)},true);
 function timeFx(){let el=$('timefx');if(!el){el=document.createElement('div');el.id='timefx';document.body.appendChild(el)}el.classList.remove('on');void el.offsetWidth;el.classList.add('on');sfx('portal')}
-function timeGo(to){timeFx();blog('zeit','Zeitreise nach '+(to===4?'Dardania':'Gegenwart'));setTimeout(()=>{G.ret=G.ret||{};G.ret[DIM]={x:P.x,y:P.y,z:P.z};
+function timeGo(to){timeFx();blog('zeit','Zeitreise nach '+(to===4?'Dardania':to===5?'Kruja':'Gegenwart'));setTimeout(()=>{G.ret=G.ret||{};G.ret[DIM]={x:P.x,y:P.y,z:P.z};
  if(to===4){goDim(4,.5,DVH+2,24.5);P.y=dHt(0,24)+1.2;P.fallY=P.y;P.yaw=0;P.pitch=0;const T=TR();if((T.q|0)<3)T.q=3;if(stCh()===15)G.st=16;setTimeout(()=>{dGoal(true);
    if(!G.trSeen){G.trSeen=1;dlg('🏛️ Dardania – um 360 vor Christus',`<p>Wow! Die Zeitmaschine hat dich über <b>2000 Jahre</b> in die Vergangenheit gebracht. Du stehst in einem Dorf der <b>Dardaner</b>.</p>${dFact('dardaner')}<p>In dieser Geschichte sprechen die Leute <b>Albanisch</b>. Unter jedem Satz steht, was er auf Deutsch heißt.</p>`,[{t:'Los!',c:'pri',f:()=>lockPointer()}])}},1600)}
+ else if(to===5)skArrive();
  else{const r=G.ret[0]||P.spawn;goDim(0,r.x,60,r.z);P.y=Math.max(r.y||0,groundY(r.x,r.z,H-4)+.1);P.fallY=P.y;setTimeout(()=>toast('🏠 Zurück in der Gegenwart!'),1200)}},700)}
 
 // ---------- Gespräche ----------
@@ -4974,7 +4999,7 @@ function ddTalk(m,pr){const T=TR(),q=T.q|0,who=DPPL.find(a=>a.p===pr)||{n:m.name
    dlg(TT,`<p>Dir fehlen noch Besa von: ${['dd_lumi','dd_pyll','dd_mal'].filter(k=>!b[k]).map(k=>DPPL.find(a=>a.p===k).n).join(', ')}.</p>`,[{t:'Okay',c:'pri',f:back}]);return}
   if(q===7){dlg(TT,`<p>Die Kulshedra wohnt in der Höhle im Berg im Norden. ${T.dragua?'Du bist jetzt ein Dragua – du schaffst das!':'Lass dich zuerst von Plaku Dardan segnen!'}</p>`,[{t:'Okay',c:'pri',f:back}]);return}
   if(q===8){T.q=9;if(stCh()>=15)G.st=Math.max(stCh(),17);G.plis=1;give(290,3);give(209,3);P.stars+=10;setStoryGoal();sfx('win');blog('story','Zeitreise Dardania geschafft');
-   dlg('🏛️ Der Dragua von Dardania!',`${sq('Je hero i vërtetë!','Du bist ein echter Held!')}<p>König Bardhyl schenkt dir einen <b>Plis</b> – die weiße albanische Mütze. Du trägst ihn jetzt! Dazu 3 Diamanten, 3 Zeitstaub und 10 Sterne.</p>${dFact('plis')}${dFact('sprache')}${dFact('albanoi')}<p>Die Zeitmaschine kann bald noch weiter reisen … zu <b>Skanderbeg</b>!</p>`,[{t:'Juhu!',c:'pri',f:back}]);return}
+   dlg('🏛️ Der Dragua von Dardania!',`${sq('Je hero i vërtetë!','Du bist ein echter Held!')}<p>König Bardhyl schenkt dir einen <b>Plis</b> – die weiße albanische Mütze. Du trägst ihn jetzt! Dazu 3 Diamanten, 3 Zeitstaub und 10 Sterne.</p>${dFact('plis')}${dFact('sprache')}${dFact('albanoi')}<p>Die Zeitmaschine kann noch weiter reisen … zu <b>Skënderbeu</b>! Benutze sie zu Hause noch einmal.</p>`,[{t:'Juhu!',c:'pri',f:back}]);return}
   dlg(TT,`${sq('Faleminderit, Dragua!','Danke, Dragua!')}<p>Dardania wird dich nie vergessen.</p><p>Die Kulshedra schläft wieder in ihrer Höhle im Norden. Wenn du mutig bist, weck sie auf – <b>am besten zusammen mit einem Freund</b>! 👫</p>`,[{t:'⚔️ Zur Höhle!',c:'pri',f:()=>{G.goal={x:.5,z:-150.5,n:'Höhle der Kulshedra',d:4};saveGame(false);lockPointer()}},{t:'Tschüss',f:back}]);return}
  // die drei Stammesführer: Rätsel + albanisches Wort + Besa
  if(['dd_lumi','dd_pyll','dd_mal'].includes(pr)){const b=T.besa=T.besa||{};
@@ -4994,22 +5019,19 @@ function mkKul(){const g=new THREE.Group(),c=0x3a6a3a,c2=0x9ad83a,heads=[];const
  for(const sx of[-1,1]){const w=pivot(g,sx*.8,1.8,.2);mbox(2.4,.08,1.4,0x5a8a3a,sx*1.2,0,0,w);w.rotation.z=sx*.3;heads.push(null)}heads.length=0;
  for(let i=0;i<7;i++){const a=(i-3)*.32,n=pivot(g,Math.sin(a)*.9,2,1.4+Math.cos(a)*.6);mbox(.3,1.6,.3,c,0,.8,0,n);const h=pivot(n,0,1.7,0);mbox(.6,.45,.8,c,0,0,.2,h,{emissive:0x0a1a0a});mbox(.12,.12,.04,0xff3a1a,-.18,.1,.6,h,{emissive:0xff2a00});mbox(.12,.12,.04,0xff3a1a,.18,.1,.6,h,{emissive:0xff2a00});n.rotation.z=a*.8;heads.push(n)}
  g.userData={heads};const tg=tagSprite('Kulshedra','🐉 Drache der Sage');tg.position.y=5.2;g.add(tg);g.scale.setScalar(1.3);return g}
-MOBDEF.kulshedra={n:'Kulshedra',hp:420,dmg:4,spd:2,w:2.4,h:4.2,boss:1,build:mkKul,ai:(m,dt)=>kulAI(m,dt),drops:[[242,2,3]]};
+MOBDEF.kulshedra={n:'Kulshedra',hp:900,dmg:4,spd:2,w:2.4,h:4.2,boss:1,build:mkKul,ai:(m,dt)=>kulAI(m,dt),drops:[[242,2,3]]};
 let KUL=null; // der Kampf selbst (allein und gemeinsam) steht in v12d.js: kulTick, kulAI, kulHit, kulWin, kulBar
 const attackMob0=attackMob;attackMob=function(m,dmg,dx,dz,o){return m&&m.kind==='kulshedra'?kulHit(m,dmg,attackMob0):attackMob0(m,dmg,dx,dz,o)};
 {const _km=killMob;killMob=function(m,by){const kul=m&&m.kind==='kulshedra';_km(m,by);if(kul)kulWin(m)}}
 // Sterben in Dardania: wieder im Dorf aufwachen (kein neuer Zeitstaub nötig)
-{const _rs=respawn;respawn=function(){if(DIM!==4)return _rs();const sp=P.spawn;P.spawn={x:.5,y:dHt(0,24)+1.2,z:24.5};DIM=0;try{_rs()}finally{DIM=4;P.spawn=sp;syncInfo()}}}
+{const _rs=respawn;respawn=function(){const d=DIM;if(d<4)return _rs();const sp=P.spawn;P.spawn=d===5?{x:.5,y:KVH+1.1,z:.5}:{x:.5,y:dHt(0,24)+1.2,z:24.5};DIM=0;try{_rs()}finally{DIM=d;P.spawn=sp;syncInfo()}}}
 // Portale gehen in der Vergangenheit nicht
-{const _tv=travel;travel=function(k){if(DIM===4){toast('⏳ In der Vergangenheit funktionieren Portale nicht. Nimm die Zeitmaschine!');return}return _tv(k)}}
+{const _tv=travel;travel=function(k){if(DIM>=4){toast('⏳ In der Vergangenheit funktionieren Portale nicht. Nimm die Zeitmaschine!');return}return _tv(k)}}
 // Tiere rund um das Dorf
 {const _ds=dimSpawn;dimSpawn=function(np,nh,rp,loaded){if(DIM!==4)return _ds(np,nh,rp,loaded);if(np>=8)return;const[x,z]=rp(22,46);if(!loaded(x,z)||Math.hypot(x,z)<34||Math.hypot(x,z)>170)return;
  const y=hmAt(x,z);if(getB(x,y,z)!==1||solidAt(x,y+1,z))return;const kind=['schaf','schaf','kuh','huhn'][Math.random()*4|0];spawnMob(kind,x+.5,y+1,z+.5)}}
 // goldener Blitz als Dragua
 {const _bc=blastCol;blastCol=function(){if(DIM===4&&G.tr&&G.tr.dragua)return 0xfff07a;return _bc()}}
-// Plis auf dem eigenen Kopf
-let plisM=null;setInterval(()=>{try{const hd=avatar&&avatar.userData&&avatar.userData.head;if(!hd)return;if(G.plis&&!plisM){plisM=new THREE.Group();mbox(.5,.2,.5,0xf8f8f4,0,.62,0,plisM);mbox(.44,.06,.44,0xe8e8e0,0,.74,0,plisM);hd.add(plisM)}
- else if(!G.plis&&plisM){if(plisM.parent)plisM.parent.remove(plisM);plisM=null}else if(plisM&&plisM.parent!==hd){if(plisM.parent)plisM.parent.remove(plisM);hd.add(plisM)}}catch(e){}},1000);
 // Geschichte und Zeitreise reisen mit dem Helden
 {const HK2=['tr','trf','plis','trSeen','petsU'];const _hp=heroPack;heroPack=function(){const h=_hp();try{for(const k of HK2)if(G[k]!==undefined)h.g[k]=JSON.parse(JSON.stringify(G[k]))}catch(e){}return h};
  const _hu=heroUnpack;heroUnpack=function(h){_hu(h);try{if(h&&h.g)for(const k of HK2)if(h.g[k]!==undefined&&h.g[k]!==null)G[k]=h.g[k]}catch(e){}}}
@@ -5026,13 +5048,13 @@ ACH.push(['🎓','Lern-Level 25','Bestehe viele Prüfungen bei Lehrerin Lena.',(
 // und schicken ihre Treffer zum Chef. Geht der Chef weg oder fällt er um, übernimmt ein Freund. Allein bleibt alles wie vorher.
 // Nachrichten im Raum: bs = Stand (4–5× pro Sekunde), bh = Treffer, bf = Feuerball, bq = Schild-Antwort, br = Schild-Ergebnis,
 //                      bo = Übergabe an den nächsten Chef, be = Kampf vorbei (w:1 gewonnen, w:0 weg).
-const BHV='12.2';
+const BHV='13';
 const CO={f:new Map(),done:new Set(),hide:new Set(),hits:new Map(),tx:0,ht:0,bt:0,act:null,kAsk:0,msg:0,seenTr:{}};
 const CO_R=110,CO_FAR=150,KUL_R=70,KA={x:0,z:-150};
 const coNow=()=>performance.now()/1000;
 const coBusy=()=>!playing||learnOpen||dlgOpen||!P.alive||loading||!!CINE||!!DF;
 const coId=()=>Math.random().toString(36).slice(2,8)+(Date.now()%1679616).toString(36);
-const coMul=n=>1+.85*(Math.max(1,n)-1); // Kraft des Gegners: 2 Helden ×1,85, 3 Helden ×2,7
+const coMul=n=>1+.25*(Math.max(1,n)-1); // Leben des Gegners: 2 Helden nur ×1,25, 3 Helden ×1,5 – zusammen ist es leichter (seit Version 13)
 const coMe=()=>String((typeof ON!=='undefined'&&ON.name)||S.nick||'Dein Freund').slice(0,14);
 const coFresh=(q,ms)=>!!q&&performance.now()-q.at<ms;
 const coBoss=b=>b==='d'?DRG:KUL;
@@ -5046,7 +5068,7 @@ const coRad=b=>b==='d'?CO_R:KUL_R;
 function coPals(A,R){const out=[];for(const[k,r]of remotes){if(!r.cv||r.d!==DIM||!r.a||r.q===2||(r.hb!==undefined&&coNow()-r.hbT>12))continue;const p=r.a.position;if(Math.hypot(p.x-A.x,p.z-A.z)<=R)out.push({k,r,x:p.x,y:p.y,z:p.z,q:r.q|0})}return out}
 // Zähler: kommt ein Freund dazu, wird der Gegner stärker. Geht einer, wird er nach 15 Sekunden wieder schwächer.
 function coCount(D,c,dt){if(c>1)D.co=1;if(c>D.n){D.nT=0;coSize(D,c)}else if(c<D.n){D.nT=(D.nT||0)+dt;if(D.nT>15){D.nT=0;coSize(D,c)}}else D.nT=0}
-function coSize(D,n){const up=n>D.n,f=D.hp/D.max;D.n=n;D.max=Math.round(D.base*coMul(n));D.hp=D.max*f;if(up){sfx('roar');toast(`👫 ${n} Helden kämpfen zusammen – der Gegner wird stärker!`)}}
+function coSize(D,n){const up=n>D.n,f=D.hp/D.max;D.n=n;D.max=Math.round(D.base*coMul(n));D.hp=D.max*f;if(up){sfx('roar');toast(`👫 ${n} Helden kämpfen zusammen – jetzt ist es leichter!`)}}
 const coTurn=(D,cand)=>{if(!cand.length)return D.tg;const o=cand.filter(c=>c.k!==D.tg),L=o.length&&Math.random()<.75?o:cand;return L[Math.random()*L.length|0].k};
 function coHurt(T,d,n,dx,dz,m){if(!T.k)damagePlayer(d,n,{x:dx,z:dz},m);else net('ph',{to:T.k,d,n,kb:[+dx.toFixed(2),+dz.toFixed(2)]})}
 function coFire(x,y,z,vx,vy,vz,team){fireball(x,y,z,vx,vy,vz);sfx('blast');if(team)net('bf',{d:DIM,p:[+x.toFixed(1),+y.toFixed(1),+z.toFixed(1)],v:[+vx.toFixed(1),+vy.toFixed(1),+vz.toFixed(1)]})}
@@ -5118,10 +5140,10 @@ const coShTxt=D=>{const s=D.own?(D.sh?[0,D.sh.a,D.sh.n]:null):D.shA;return s?` �
 
 // ---------- 4) Der Lavadrache, der Schattendrache und der Riesen-Schattendrache ----------
 DEATH.Schattendrache='wurde vom Schattendrachen besiegt';DEATH.Kulshedra='wurde von der Kulshedra besiegt';
-const fireBy=()=>KUL?'Kulshedra':DRG&&DRG.shadow?'Schattendrache':'Lavadrache';
+const fireBy=()=>typeof SG!=='undefined'&&SG?'Kanone':KUL?'Kulshedra':DRG&&DRG.shadow?'Schattendrache':'Lavadrache';
 const drgName=D=>D.riese?'👑 Riesen-Schattendrache':D.shadow?'🌑 Schattendrache':'🔥 Lavadrache';
 {const _sd=startDragon;startDragon=function(){_sd();const D=DRG;if(D&&!D.fid)Object.assign(D,{fid:coId(),own:true,ep:1,n:1,base:0,shN:0,asked:0})}}
-function startRiese(){startShadow();const D=DRG;if(!D)return;D.riese=1;D.max=D.hp=620;D.g.scale.setScalar(1.85);toast('👑 Der Riesen-Schattendrache! Er ist riesig und sehr stark – am besten kämpft ihr zusammen!')}
+function startRiese(){startShadow();const D=DRG;if(!D)return;D.riese=1;D.max=D.hp=800;D.g.scale.setScalar(1.85);toast('👑 Der Riesen-Schattendrache! Er ist riesig und sehr stark – am besten kämpft ihr zusammen!')}
 {const _hd=hitDragon;hitDragon=function(x,y,z,r,dmg){return _hd(x,y,z,r+(DRG&&DRG.riese?1.4:0),dmg)}}
 {const _hc=hitCrystal;hitCrystal=function(x,y,z,r){const D=DRG;if(!D)return false;const was=D.cry.map(c=>c.alive),hit=_hc(x,y,z,r);if(hit){if(!D.own)D.cry.forEach((c,i)=>{if(was[i]&&!c.alive)coHit(D,'d',0,i)});CO.tx=0}return hit}}
 {const _bb=bossBar;bossBar=function(show,frac,heal){_bb(show,frac,heal);const D=DRG;if(show&&D&&frac!==undefined)$('bossn').textContent=drgName(D)+(D.n>1?' · 👫 '+D.n:'')+(coShTxt(D)||(heal?' – wird geheilt!':''))}}
@@ -5150,7 +5172,7 @@ function drgOwn(D,dt){const now=coNow();if(!D.base)D.base=D.max;
  D.heal=false;for(const c of D.cry)if(c.alive&&D.hp<D.max&&Math.hypot(D.x-c.x,D.y-c.y,D.z-c.z)<70){D.hp=Math.min(D.max,D.hp+1.6*coMul(D.n)*dt);D.heal=true}
  const cand=coBusy()?[]:[{k:'',x:P.x,y:P.y,z:P.z}];for(const p of pals)if(!p.q)cand.push(p);
  let T=cand.find(c=>c.k===D.tg);if(!T&&cand.length){T=cand[Math.random()*cand.length|0];D.tg=T.k}
- const more=D.n-1,fast=(D.riese?1.15:1)*(1+.1*more),calm=(5+Math.random()*4)/(1+.35*more)/(D.riese?1.3:1),shots=3+2*more+(D.riese?2:0),gap=.75/(1+.3*more);
+ const more=D.n-1,fast=(D.riese?1.15:1)*1.08,calm=(4+Math.random()*3.5)/(1+.15*more)/(D.riese?1.3:1),shots=4+more+(D.riese?2:0),gap=.7/(1+.2*more);
  let tx,ty,tz,sp=12;D.t-=dt;
  if(D.sh||!T||D.st==='arrive'||D.st==='circle'){const r=D.sh?16:24;D.ang+=dt*.45;tx=D.A.x+Math.cos(D.ang)*r;tz=D.A.z+Math.sin(D.ang)*r;ty=D.A.y+20+Math.sin(D.ang*2)*3;
   if(D.sh)coShieldTick(D,'d',dt,true,pals);
@@ -5176,18 +5198,18 @@ const coNote=t=>{const d=document.querySelector('#dlg .dt');if(d&&dlgOpen)d.inse
 function coReward(D,A,R){const ps=coPals(A,R),nm=ps.map(p=>p.r.nm).join(' und ');P.stars+=3;for(const p of ps)if(p.r.uid)frAdd(p.r.uid,3);G.team=(G.team|0)+1;if(D.riese)G.riese=(G.riese|0)+1;blog('koop','Team-Sieg'+(nm?' mit '+nm:''));saveGame(false);
  return`👫 <b>Team-Sieg${nm?' mit '+esc(nm):''}!</b> +3 Sterne${nm?' und 💛 Freundschaft':''}`}
 {const _au=altarUse;altarUse=function(){if(DRG)return _au();if([...CO.f.values()].some(q=>q.s.b==='d'&&!q.s.x&&coFresh(q,4000))){toast('Ein Drache ist schon da!');return}if(stCh()<13||!G.shadow){_au();const d=document.querySelector('#dlg .dt');if(dlgOpen&&d)d.insertAdjacentHTML('beforeend','<p>👫 <b>Zusammen</b> geht es auch: Dein Freund tippt oben auf <b>Mitkämpfen</b>.</p>');return}
- const go=f=>()=>{f();lockPointer()};dlg('Drachenaltar',`<p>Welchen Drachen willst du rufen?</p><p>👫 <b>Zusammen</b> wird jeder Drache stärker – und jeder Held bekommt eine Belohnung.</p>`,
+ const go=f=>()=>{f();lockPointer()};dlg('Drachenaltar',`<p>Welchen Drachen willst du rufen?</p><p>👫 <b>Zusammen</b> ist jeder Drache leichter – und jeder Held bekommt eine Belohnung.</p>`,
   [{t:'🌑 Schattendrache!',c:'pri',f:go(startShadow)},{t:'👑 Riesen-Schattendrache (am besten zusammen!)',c:'pri',f:go(startRiese)},{t:'🔥 Lavadrache',f:go(startDragon)},{t:'Noch nicht'}])}}
 
 // ---------- 5) Die Kulshedra (Zeitreise) ----------
-function kulStart(riese){const m=spawnMob('kulshedra',7,DVH+4,-150);if(!m)return null;const mx=riese?1000:m.def.hp;Object.assign(m,{fid:coId(),own:true,ep:1,n:1,base:mx,max:mx,hp:mx,riese:riese?1:0,A:KA,gates:[.75,.5,.25],shN:0,asked:0,t2:0,cd:2});if(riese)m.g.scale.setScalar(1.9);KUL=m;kulBar();return m}
+function kulStart(riese){const m=spawnMob('kulshedra',7,DVH+4,-150);if(!m)return null;const mx=riese?1600:m.def.hp;Object.assign(m,{fid:coId(),own:true,ep:1,n:1,base:mx,max:mx,hp:mx,riese:riese?1:0,A:KA,gates:[.75,.5,.25],shN:0,asked:0,t2:0,cd:2});if(riese)m.g.scale.setScalar(1.9);KUL=m;kulBar();return m}
 function kulTick(dt){const T=TR(),q=T.q|0,d=Math.hypot(P.x-KA.x,P.z-KA.z);if(KUL&&!MOBS.includes(KUL))KUL=null;if(DIM!==4){KUL=null;kulBar();return}if(d>60)CO.kAsk=0;
  const live=[...CO.f.values()].some(f=>f.s.b==='k'&&!f.s.x&&coFresh(f,4000));
  if(!KUL&&P.alive&&!live&&d<34&&CH.get(ck(0,-150>>4))){
   if(q===7){if(kulStart(0)){toast('🐉 Die Kulshedra! Triff sie mit deinem goldenen Blitz – und löse die Aufgaben, wenn sie ihren Schild aufbaut!');speak('Die Kulshedra! Du schaffst das, Dragua!',{force:1})}}
   else if(q>=9&&d<24&&!CO.kAsk&&!coBusy()&&!ui&&!chatOpen){CO.kAsk=1;kulWake()}}
  if(KUL&&d>80)kulAway();kulBar()}
-function kulWake(){dlg('🐉 Die Kulshedra schläft …',`<p>Willst du sie wecken und noch einmal kämpfen?</p><p>👫 <b>Zusammen</b> wird sie stärker – und jeder Held bekommt eine Belohnung.</p>`,
+function kulWake(){dlg('🐉 Die Kulshedra schläft …',`<p>Willst du sie wecken und noch einmal kämpfen?</p><p>👫 <b>Zusammen</b> ist es leichter – und jeder Held bekommt eine Belohnung.</p>`,
  [{t:'⚔️ Ja, wecken!',c:'pri',f:()=>{kulStart(0);sfx('roar');lockPointer()}},{t:'👑 Riesen-Kulshedra (am besten zusammen!)',c:'pri',f:()=>{kulStart(1);sfx('roar');toast('👑 Die Riesen-Kulshedra! Haltet zusammen!');lockPointer()}},{t:'Lass sie schlafen'}])}
 function kulAway(quiet){const m=KUL;if(!m)return;if(m.own&&!quiet&&!m.given){const p=coPals(KA,KUL_R);if(p.length)coGive(m,'k',p);else net('be',{f:m.fid,b:'k',w:0})}if(MOBS.includes(m))removeMob(m);KUL=null;if(m.own)coFree();kulBar()}
 function kulAI(m,dt){const now=coNow(),sh=m.sh||m.shI;m.hurt=Math.max(0,(m.hurt||0)-dt);m.t2=(m.t2||0)+dt*(sh?.5:1);
@@ -5197,7 +5219,7 @@ function kulAI(m,dt){const now=coNow(),sh=m.sh||m.shI;m.hurt=Math.max(0,(m.hurt|
  if(m.own){const me=P.alive&&Math.hypot(P.x-KA.x,P.z-KA.z)<=80,pals=coPals(KA,KUL_R);if(me)coCount(m,1+pals.length,dt);
   if(m.sh)coShieldTick(m,'k',dt,me,pals);
   else{m.cd-=dt;const cand=me&&!coBusy()?[{k:'',x:P.x,y:P.y,z:P.z}]:[];for(const p of pals)if(!p.q)cand.push(p);const L=cand.filter(c=>Math.hypot(c.x-m.x,c.z-m.z)<30);
-   if(m.cd<=0&&L.length){m.rot=(m.rot|0)+1;const T=L[m.rot%L.length];m.cd=Math.max(1.1,2.6-(1-m.hp/m.max)*1.3)/(1+.45*(m.n-1))/(m.riese?1.25:1);const y0=m.y+(m.riese?4:3),x=T.x-m.x,y=T.y+1-y0,z=T.z-m.z,l=Math.hypot(x,y,z)||1;coFire(m.x,y0,m.z,x/l*14,y/l*14,z/l*14,pals.length>0)}}}
+   if(m.cd<=0&&L.length){m.rot=(m.rot|0)+1;const T=L[m.rot%L.length];m.cd=Math.max(.95,2.2-(1-m.hp/m.max)*1.2)/(1+.2*(m.n-1))/(m.riese?1.25:1);const y0=m.y+(m.riese?4:3),x=T.x-m.x,y=T.y+1-y0,z=T.z-m.z,l=Math.hypot(x,y,z)||1;coFire(m.x,y0,m.z,x/l*14,y/l*14,z/l*14,pals.length>0)}}}
  m.g.position.set(m.x,m.y,m.z);m.g.rotation.y=m.yaw;return true}
 // Treffer: am = ursprüngliches attackMob, far = kam von einem Freund (Kraft ist schon eingerechnet)
 function kulHit(m,dmg,am,far){if(!MOBS.includes(m)||m.hp<=0)return false;if(m.sh||m.shI){if(!far)coNoShield();return false}if(!far)dmg*=TR().dragua||m.co?1.6:.6;
@@ -5223,19 +5245,19 @@ function coTo(d,x,y,z,fly){G.ret=G.ret||{};if(riding)dismount();PAS=null;if(d!==
  P.x=x;P.y=y;P.z=z;P.vy=0;P.kx=P.kz=0;P.fallY=y;if(!P.ride)P.fly=!!fly;P.hurtT=4;P.lastDmg=99;CO.side=1;syncInfo()}
 function coSide(){CO.side=0;for(let i=0;i<8;i++){const a=i*Math.PI/4,x=P.x+Math.cos(a)*1.7,z=P.z+Math.sin(a)*1.7;if(collP(x,P.y,z)||(!P.fly&&!solidAt(Math.floor(x),Math.floor(P.y-.6),Math.floor(z))))continue;P.x=x;P.z=z;return}}
 const coFrom=(f,k)=>{if(!CO.from||DIM===0||CO.from.d!==0)CO.from={d:DIM,x:P.x,y:P.y,z:P.z,t:coNow(),f,k}; else{CO.from.f=f;CO.from.k=k;CO.from.t=coNow()}};
-function coTime(k,q){const r=remotes.get(k);if(!r||r.d!==4){toast('Dein Freund ist gerade nicht in der Vergangenheit.');return}if(!q)coFrom('',k);timeFx();blog('zeit','Mitgereist mit '+r.nm);
- setTimeout(()=>{const p=remotes.get(k)||r;coTo(4,p.tx,p.ty+.1,p.tz,p.f);setTimeout(()=>{dGoal(true);if(G.trSeen||q){toast(`⏳ ${r.nm} hat dich nach Dardania mitgenommen!`);return}G.trSeen=1;
+function coTime(k,q){const r=remotes.get(k);if(!r||r.d<4){toast('Dein Freund ist gerade nicht in der Vergangenheit.');return}if(!q)coFrom('',k);timeFx();blog('zeit','Mitgereist mit '+r.nm);
+ setTimeout(()=>{const p=remotes.get(k)||r;if(p.d===5){coTo(5,p.tx,p.ty+.1,p.tz,p.f);setTimeout(()=>skCame(r.nm),1600);return}coTo(4,p.tx,p.ty+.1,p.tz,p.f);setTimeout(()=>{dGoal(true);if(G.trSeen||q){toast(`⏳ ${r.nm} hat dich nach Dardania mitgenommen!`);return}G.trSeen=1;
   dlg('🏛️ Dardania – um 360 vor Christus',`<p><b>${esc(r.nm)}</b> hat dich über <b>2000 Jahre</b> in die Vergangenheit mitgenommen! Du bist im Land der <b>Dardaner</b>.</p>${dFact('dardaner')}<p>Zurück nach Hause: Menü → <b>🏠 Nach Hause</b> (oder mit der Zeitmaschine).</p>`,[{t:'Los!',c:'pri',f:()=>lockPointer()}])},1600)},700)}
 function coJoin(f){const q=CO.f.get(f),r=q&&remotes.get(q.from);if(!r||!coFresh(q,8000)){toast('Der Kampf ist schon vorbei.');return}blog('koop','Mitkämpfen bei '+r.nm);coFrom(f,q.from);
  if(q.s.d===4&&DIM!==4){coTime(q.from,1);return}if(q.s.b==='d'&&!RB_OPEN){RB_OPEN=true;remeshAll()}
- if(q.s.d!==DIM&&DIM===4){timeFx();setTimeout(()=>coTo(q.s.d,r.tx,r.ty+.1,r.tz,r.f),700)}else coTo(q.s.d,r.tx,r.ty+.1,r.tz,r.f);toast(`⚔️ Du kämpfst jetzt mit ${r.nm}!`)}
+ if(q.s.d!==DIM&&DIM>=4){timeFx();setTimeout(()=>coTo(q.s.d,r.tx,r.ty+.1,r.tz,r.f),700)}else coTo(q.s.d,r.tx,r.ty+.1,r.tz,r.f);toast(`⚔️ Du kämpfst jetzt mit ${r.nm}!`)}
 // Leiste oben: „Max kämpft gegen …  Mitkämpfen“
-function coBanner(){let el=$('coban');if(!el){el=document.createElement('div');el.id='coban';document.body.appendChild(el);el.addEventListener('click',e=>{const b=e.target.closest('[data-co]');if(!b)return;e.stopPropagation();audio();if(b.dataset.co==='x'){if(CO.act&&CO.act[0]==='b'){if(DIM===4&&CO.from&&CO.from.f){CO.from.f='';CO.from.o=0}else CO.from=null}else if(CO.act)CO.hide.add(CO.act[1]);CO.bt=0;coBanner()}else coGo()})}
+function coBanner(){let el=$('coban');if(!el){el=document.createElement('div');el.id='coban';document.body.appendChild(el);el.addEventListener('click',e=>{const b=e.target.closest('[data-co]');if(!b)return;e.stopPropagation();audio();if(b.dataset.co==='x'){if(CO.act&&CO.act[0]==='b'){if(DIM>=4&&CO.from&&CO.from.f){CO.from.f='';CO.from.o=0}else CO.from=null}else if(CO.act)CO.hide.add(CO.act[1]);CO.bt=0;coBanner()}else coGo()})}
  let act=null,h='';if(room&&!coBusy()&&!ui&&!chatOpen&&!FD&&!DU){
   for(const[f,q]of CO.f){if(!coFresh(q,20000)){CO.f.delete(f);continue}const r=remotes.get(q.from),D=coBoss(q.s.b);if(!r||q.s.x||!coFresh(q,4000)||CO.hide.has(f)||(D&&D.fid===f))continue;
    act=['f',f];h=`⚔️ <b>${esc(r.nm)}</b> kämpft gegen ${q.s.b==='k'?(q.s.k===2?'die <b>Riesen-Kulshedra</b>':'die <b>Kulshedra</b>'):q.s.k===2?'den <b>Riesen-Schattendrachen</b>':q.s.k===1?'den <b>Schattendrachen</b>':'den <b>Lavadrachen</b>'}!`;break}
-  if(!act&&DIM===0)for(const[k,r]of remotes){const id='zeit'+k;if(r.d!==4||!r.cv){delete CO.seenTr[k];CO.hide.delete(id);continue}const t=CO.seenTr[k]=CO.seenTr[k]||coNow();if(coNow()-t>90||CO.hide.has(id))continue;act=['t',id,k];h=`⏳ <b>${esc(r.nm)}</b> ist zu den Dardanern gereist!`;break}}
- const F=CO.from;if(F&&!act&&!coBusy()&&!ui&&!chatOpen&&!CO.bf&&coNow()-F.t>8){const fr=remotes.get(F.k),over=F.f?CO.done.has(F.f)||!coFresh(CO.f.get(F.f),9000):!(fr&&fr.d===4);
+  if(!act&&DIM===0)for(const[k,r]of remotes){const id='zeit'+k;if(r.d<4||!r.cv){delete CO.seenTr[k];CO.hide.delete(id);continue}const t=CO.seenTr[k]=CO.seenTr[k]||coNow();if(coNow()-t>90||CO.hide.has(id))continue;act=['t',id,k];h=`⏳ <b>${esc(r.nm)}</b> ist ${r.d===5?'zu Skënderbeu':'zu den Dardanern'} gereist!`;break}}
+ const F=CO.from;if(F&&!act&&!coBusy()&&!ui&&!chatOpen&&!CO.bf&&coNow()-F.t>8){const fr=remotes.get(F.k),over=F.f?CO.done.has(F.f)||!coFresh(CO.f.get(F.f),9000):!(fr&&fr.d>=4);
   if(DIM===F.d&&Math.hypot(P.x-F.x,P.z-F.z)<120)CO.from=null;else if(over){F.o=F.o||coNow();if(coNow()-F.o>180)CO.from=null;else{act=['b','zurueck'];h='🏠 Zurück zu deinem Platz von vorhin?'}}}
  CO.act=act;const key=act?act.join('|')+h:'';if(CO.key===key)return;CO.key=key;if(!act){el.className='';return}
  el.innerHTML=`<span>${h}</span><button class="bt pri" data-co="go">${act[0]==='f'?'Mitkämpfen':act[0]==='t'?'Mitreisen':'Zurück'} ➜${touch?'':' (J)'}</button><button class="bt" data-co="x" aria-label="Schließen">✕</button>`;el.className='on';sfx('magic');if(S.read==1)speak(el.querySelector('span').textContent)}
@@ -5243,7 +5265,7 @@ function coBack(){const F=CO.from;CO.from=null;if(!F)return;if(!G.open&&RB_OPEN)
 function coGo(){const a=CO.act;if(!a)return;if(a[0]==='b'){coBack();CO.act=null;coBanner();return}CO.hide.add(a[1]);const id=a[1];setTimeout(()=>CO.hide.delete(id),12000);if(a[0]==='f')coJoin(a[1]);else coTime(a[2]);coBanner()}
 addEventListener('keydown',e=>{if(e.code==='KeyJ'&&CO.act&&!blocked()&&!(e.target&&e.target.tagName==='INPUT'))coGo()});
 // Chat: „🚀 Zu …“ geht jetzt auch durch die Zeit
-$('chat').addEventListener('click',e=>{const el=e.target.closest('[data-c^="go:"]');if(!el)return;const k=el.dataset.c.slice(3),r=remotes.get(k);if(!r||r.d===DIM||(r.d!==4&&!(DIM===4&&r.d===0)))return;e.stopImmediatePropagation();chatClose();if(r.d===4)coTime(k);else{timeFx();setTimeout(()=>coTo(0,r.tx,r.ty+.1,r.tz,r.f),700)}},true);
+$('chat').addEventListener('click',e=>{const el=e.target.closest('[data-c^="go:"]');if(!el)return;const k=el.dataset.c.slice(3),r=remotes.get(k);if(!r||r.d===DIM||(r.d<4&&!(DIM>=4&&r.d===0)))return;e.stopImmediatePropagation();chatClose();if(r.d>=4)coTime(k);else{timeFx();setTimeout(()=>coTo(0,r.tx,r.ty+.1,r.tz,r.f),700)}},true);
 
 // ---------- 7) Takt ----------
 let coL=performance.now(),coErr=0;
@@ -5259,7 +5281,7 @@ let coL=performance.now(),coErr=0;
 
 // einmal erklären, wenn das erste Mal ein Freund da ist
 function coNews(){if(CO.news||!room||!synced||!others||coBusy()||ui||chatOpen||CO.bf||FD||DU||![...remotes.values()].some(r=>r.cv))return;CO.news=1;try{if(localStorage.getItem('bh122-koop'))return;localStorage.setItem('bh122-koop','1')}catch(e){return}
- dlg('👫 Neu: Zusammen gegen Drachen!','<p>Ruf einen Drachen – dein Freund sieht oben eine Leiste und tippt auf <b>Mitkämpfen</b>. ⚔️</p><p>Zusammen ist der Drache stärker. Beim Schild löst <b>jeder seine Aufgabe</b>, und am Ende bekommt <b>jeder</b> eine Belohnung.</p><p>⏳ Auch auf der <b>Zeitreise</b> könnt ihr zusammen reisen und kämpfen.</p>',[{t:'Super!',c:'pri'}])}
+ dlg('👫 Neu: Zusammen gegen Drachen!','<p>Ruf einen Drachen – dein Freund sieht oben eine Leiste und tippt auf <b>Mitkämpfen</b>. ⚔️</p><p>Allein ist ein Drache schwer, <b>zusammen</b> ist es leichter. Beim Schild löst <b>jeder seine Aufgabe</b>, und am Ende bekommt <b>jeder</b> eine Belohnung.</p><p>⏳ Auch auf der <b>Zeitreise</b> könnt ihr zusammen reisen und kämpfen.</p>',[{t:'Super!',c:'pri'}])}
 
 // ---------- 8) Erfolge, Held reist mit ----------
 ACH.push(['👫','Drachen-Team','Besiege einen Drachen zusammen mit einem Freund (gemeinsame Welt).',()=>(G.team|0)>0]);
@@ -5279,6 +5301,359 @@ function updShow(v){if(updV===v)return;updV=v;let el=$('updbar');if(!el){el=docu
 function updLoad(){try{if(started)saveGame(false)}catch(e){}toast('🔄 Die neue Version wird geladen …');setTimeout(()=>location.reload(),900)}
 function updCheck(){if(!/\.github\.io$/.test(location.hostname))return;fetch('sw.js?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/blockhelden-v([0-9.]+)/);if(m&&verNew(m[1],BHV))updShow(m[1])}).catch(()=>{})}
 setTimeout(updCheck,4000);setInterval(updCheck,6e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden)updCheck()});
+
+</script>
+<script>/* js/v13a.js */
+// ===== Blockhelden 13 (Teil A): Großmeister finden, kein Doppelgänger, alte Versionen erkennen, Mützen, Karten der Zeitreise =====
+
+// ---------- 1) Lichtstrahl zum Tempel der Großmeister ----------
+let BEAM=null;
+function beamTick(){const k=DIM&&started?gmOfDim(DIM):-1,a=k>=0&&G.gmAt&&G.gmAt[DIM],on=playing&&!CINE&&k>=0&&gmOk(DIM,a)&&!gmDone(k);
+ if(!on){if(BEAM)BEAM.visible=false;return}
+ if(!BEAM){BEAM=new THREE.Mesh(new THREE.CylinderGeometry(1,1,150,14,1,true),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.34,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false,side:THREE.DoubleSide,fog:false}));scene.add(BEAM)}
+ const dx=a.x+.5-P.x,dz=a.z+.5-P.z,d=Math.hypot(dx,dz)||1,s=Math.min(d,60);BEAM.visible=d>9;if(BEAM.gk!==k){BEAM.gk=k;BEAM.material.color.setHex(parseInt(GMS[k].c.slice(1),16))}
+ BEAM.position.set(P.x+dx/d*s,60,P.z+dz/d*s);const w=.7+s*.012;BEAM.scale.set(w,1,w);BEAM.material.opacity=(.26+Math.sin(coNow()*2.4)*.07)*Math.min(1,(d-9)/14)}
+
+// ---------- 2) Kein Doppelgänger: alte Einträge des eigenen Kontos ausblenden und aufräumen ----------
+// Nach einem Neustart steht die alte Verbindung noch eine Weile in der Welt. Sie war der „zweite Papa“ –
+// und wurde manchmal sogar für den Gastgeber gehalten, dann kam der Weltabgleich nie an.
+function peersClean(r,out){if(!r.fb||!ON.uid)return out;
+ const neu=new Map();for(const p of out)if(p.uid)neu.set(p.uid,Math.max(neu.get(p.uid)||0,+p.t||0));out=out.filter(p=>p.sameTab||p.uid===ON.uid||!p.uid||(neu.get(p.uid)||0)-(+p.t||0)<15000); // auch bei Freunden: nur die neueste Verbindung zählt
+ const now=srvNow();if(!r.joinT)r.joinT=now;r.rm=r.rm||new Set();
+ return out.filter(p=>{if(p.sameTab||p.uid!==ON.uid||(+p.t||0)>r.joinT)return true;
+  if(now-(+p.t||0)>90000&&!r.rm.has(p.peer)){r.rm.add(p.peer);try{const q=r.base.child('p/'+p.peer).remove();if(q&&q.catch)q.catch(()=>{});blog('raum','Alten eigenen Eintrag aufgeräumt')}catch(e){}}return false})}
+// Antwortet ein Gastgeber nicht (Tablet gesperrt, App zu), wird der nächste gefragt
+const HX={n:new Map(),bad:new Set(),sy:-99};
+hostPeer=function(){let best=null;for(const p of room.peers()){if(HX.bad.has(p.peer))continue;const s=p.presence&&p.presence.s;if(typeof s!=='number')continue;if(!best||s<best.s||(s===best.s&&((+p.t||0)>best.t||((+p.t||0)===best.t&&p.peer<best.peer))))best={s,peer:p.peer,me:p.sameTab,pr:p.presence,t:+p.t||0}}return best};
+decide=function(){if(synced||!room)return;const r=room,h=hostPeer();
+ if(r.fb&&ON.owner){synced=true;return}if(!h||h.me){if(HX.bad.size){HX.bad.clear();HX.n.clear();setTimeout(()=>{if(room===r)decide()},4000);return}synced=true;return}
+ const n=HX.n.get(h.peer)||0,quiet=coNow()-HX.sy>5;
+ if(n>=2&&quiet){HX.bad.add(h.peer);blog('raum','Keine Antwort von '+String((h.pr||{}).n||h.peer).slice(0,20)+' – frage den nächsten');decide();return}
+ if(!n||quiet){HX.n.set(h.peer,n+1);net('hi',{to:h.peer})}setTimeout(()=>{if(!synced&&room===r)decide()},5000)};
+{const _wr=wireRoom;wireRoom=function(r,label){HX.n.clear();HX.bad.clear();HX.sy=-99;r.on('sy',m=>{if(!m.sameTab&&m.data&&m.data.to===myPeer())HX.sy=coNow()});_wr(r,label)}}
+
+// ---------- 3) Hat ein Freund noch eine alte Version? ----------
+{const _pn=presNow;presNow=function(){const o=_pn();o.v=BHV;o.hu=hutNow();return o}}
+{const _ur=updRemotes;updRemotes=function(peers){_ur(peers);for(const p of peers){const r=remotes.get(p.peer);if(!r)continue;const s=p.presence||{};r.v=typeof s.v==='string'?s.v.slice(0,8):'';r.hu=s.hu|0;if(!r.vt)r.vt=coNow()}}}
+const VH=new Set();
+function verTick(){if(!room||!synced||coBusy()||ui||chatOpen||CO.bf||FD||DU)return;for(const r of remotes.values()){if(!r.vt||coNow()-r.vt<7)continue;const id=(r.uid||r.nm)+'|'+r.v;if(VH.has(id))continue;VH.add(id);if(r.v===BHV)continue;
+  if(r.v&&verNew(r.v,BHV)){dlg('🔄 Es gibt eine neue Version',`<p><b>${esc(r.nm)}</b> spielt schon mit Version <b>${esc(r.v)}</b>. Du hast noch Version <b>${BHV}</b>.</p><p>Schließ das Spiel ganz und öffne es neu – mit Internet. Dein Spielstand bleibt erhalten.</p>`,[{t:'Okay!',c:'pri'}]);updCheck()}
+  else dlg(`📱 ${esc(r.nm)} hat noch eine alte Version`,`<p>Zusammen kämpfen und zusammen in die Zeit reisen klappt erst, wenn <b>alle</b> die neue Version haben.</p><p>Auf dem Gerät von <b>${esc(r.nm)}</b>: das Spiel ganz schließen und mit Internet neu öffnen. Unten im Menü muss <b>Version ${BHV}</b> stehen.</p>`,[{t:'Okay!',c:'pri'}]);return}}
+
+// ---------- 4) Mützen: Plis und Helm auf- und absetzen ----------
+const HUTN=['Ohne','🤍 Plis','🐐 Helm von Skënderbeu'];
+const hutHas=i=>i===0||(i===1&&!!G.plis)||(i===2&&!!G.helm);
+function hutNow(){const h=G.hut;return h===undefined||h===null?(G.helm?2:G.plis?1:0):hutHas(h|0)?h|0:0}
+function mkPlis(p){mbox(.5,.2,.5,0xf8f8f4,0,.62,0,p);mbox(.44,.06,.44,0xe8e8e0,0,.74,0,p);return p}
+// Der Helm mit dem Ziegenkopf (das Original liegt in Wien)
+function mkHelm(p){const S1=0xdfe3ea,S2=0xc4cad4,GO=0xe0a92a,e={emissive:0x3a2600};mbox(.54,.16,.54,S1,0,.56,0,p);mbox(.46,.14,.46,S2,0,.7,0,p);mbox(.32,.08,.32,S1,0,.8,0,p);mbox(.57,.07,.57,GO,0,.5,0,p,e);mbox(.56,.22,.05,S2,0,.36,-.26,p);
+ const h=pivot(p,0,.86,.02);mbox(.17,.22,.2,GO,0,.06,0,h,e);mbox(.2,.18,.24,GO,0,.22,.08,h,e);mbox(.13,.12,.14,GO,0,.18,.23,h,e);mbox(.05,.1,.05,GO,0,.08,.2,h,e);for(const s of[-1,1])mbox(.03,.05,.05,0x101010,s*.1,.25,.12,h);for(const s of[-1,1]){const a=mbox(.07,.24,.07,GO,s*.08,.4,0,h,e);a.rotation.x=-.45;a.rotation.z=-s*.18;const b=mbox(.06,.22,.06,GO,s*.12,.52,-.15,h,e);b.rotation.x=-1.15;mbox(.09,.04,.05,GO,s*.14,.26,.02,h,e)}return p}
+function hutOn(a,o,t){const hd=a&&a.userData&&a.userData.head;if(!hd)return;if(o.hutT===t&&o.hutM&&o.hutM.parent===hd)return;if(o.hutM&&o.hutM.parent)o.hutM.parent.remove(o.hutM);o.hutM=null;o.hutT=t;if(!t)return;const g=new THREE.Group();(t===2?mkHelm:mkPlis)(g);hd.add(g);o.hutM=g}
+const HME={};
+function hutTick(){hutOn(avatar,HME,hutNow());for(const r of remotes.values())hutOn(r.a,r,clamp(r.hu|0,0,2))}
+function hutPick(){if(!started)return'';const n=hutNow();return`<label>Mütze</label><div class="pseg">${HUTN.map((t,i)=>`<button class="${n===i?'on':''}" data-hut="${i}"${hutHas(i)?'':' disabled'}>${hutHas(i)?t:'🔒 '+t.replace(/^\S+ /,'')}</button>`).join('')}</div>${hutHas(1)||hutHas(2)?'':'<p class="note2">Mützen bekommst du auf den Zeitreisen.</p>'}`}
+$('prof').addEventListener('click',e=>{const b=e.target.closest('[data-hut]');if(!b||b.disabled)return;e.stopImmediatePropagation();sfx('click');G.hut=+b.dataset.hut;hutTick();profRender()},true);
+
+// ---------- 5) Karten: Tempel der Großmeister, Dardania und Kruja ----------
+DBG[4]=DBG[5]='#24507a';DNAME[4]='🏛️ Dardania';DNAME[5]='🏰 Kruja';
+const ERAP={4:()=>[['🏘️','Dorf',0,4,'Hier wohnen Plaku Dardan, Motra Bora und Bariu Agim.'],['🏰','Burg von Bardhyl',-76,34,'Hier wohnt König Bardhyl.'],['🌊','Stamm vom Fluss',62,74,'Hier wohnt Ilir i Lumit.'],['🌲','Stamm vom Wald',98,-22,'Hier wohnt Arta e Pyllit.'],['⛰️','Stamm vom Berg',-37,-92,'Hier wohnt Gent i Malit.'],['🐉','Höhle der Kulshedra',0,-128,'Im Berg schläft die Kulshedra.']],
+ 5:()=>[['🏰','Burg von Kruja',0,0,'Die Burg von Skënderbeu.'],['🏛️','Lezha',LEZ.x,LEZ.z,'In dieser Stadt am Meer trafen sich 1444 die albanischen Fürsten.'],['⛵','Andrea Topia',TOP.x,TOP.z,'Hier wohnt Fürst Andrea Topia an der Küste.'],['🐎','Gjergj Arianiti',ARI.x,ARI.z,'Hier wohnt Fürst Gjergj Arianiti.'],['⛰️','Pal Dukagjini',DUK.x,DUK.z,'Hier wohnt Fürst Pal Dukagjini in den Bergen.']]};
+function mapPlaces(){if(ERAP[DIM])return ERAP[DIM]().map(([e,n,x,z,txt])=>({e,n,x:x+.5,z:z+.5,txt}));const k=DIM?gmOfDim(DIM):-1;if(k<0)return[];const g=GMS[k],a=(G.gmAt||{})[DIM];if(!gmOk(DIM,a))return[];
+ return[{e:g.e,n:'Tempel von '+g.n,x:a.x+.5,z:a.z+.5,txt:`Hier wohnt ${g.n}, ${g.art} ${g.t}.${gmDone(k)?' Den Orden hast du schon. ✅':''}`}]}
+// Die Karte einer vergangenen Zeit ist von Anfang an ganz da
+function eraMapAll(d){if(d===4&&DSTRS!==SEED)dBuild();G.exo=G.exo&&typeof G.exo==='object'?G.exo:{};G.exo[d]={x:0,z:0};const X=xdGet(d);if(X.all===SEED&&X.s.size)return;X.all=SEED;X.s=new Set();X.q=[];for(let r=0;r<=14;r++)for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){if(Math.max(Math.abs(a),Math.abs(b))!==r||Math.hypot(a+.5,b+.5)>14)continue;const k=exKey(a,b);X.s.add(k);X.q.push(k)}if(X.cx)X.cx.clearRect(0,0,X.cv.width,X.cv.height)}
+const ETOP={4:ETOP4,5:new Map()}; // oberster Block der Bauwerke
+const rgbOf=c=>[c>>16&255,c>>8&255,c&255];
+function eraMapCol(d,x,z){const T=ETOP[d].get(x+','+z)||ETOP[d].get((x-1)+','+z)||ETOP[d].get(x+','+(z-1));if(T)return rgbOf(blockColor(T[1]));const h=d===4?dHt(x,z):kHt(x,z),r=Math.hypot(x,z),lv=d===4?DVH+20:62;
+ const wet=r>180?h<SEA:h<DWL&&(d===4?Math.abs(x-drX(z))<8&&r>34:Math.abs(x-krX(z))<8);if(wet)return r>180?[62,120,190]:[86,160,214];if(h<=DWL+1&&r>150)return[222,206,150];
+ const k=clamp((h-DVH)*3.4,-26,46),hx=d===4?dHt(x-2,z-2):kHt(x-2,z-2),s=clamp((h-hx)*9,-26,26);if(h>lv+10)return[236+s*.3|0,240+s*.3|0,246];if(h>lv)return[132+k+s|0,130+k+s|0,128+k+s|0];return[92+k+s|0,150+k*.6+s|0,70+k*.6+s|0]}
+{const _lt=lootTableFor;lootTableFor=function(x,z){return DIM>=4?'dorf':_lt(x,z)}}
+
+// ---------- 6) Der Held nimmt alles mit (auch Kruja, Helm und Mütze) ----------
+{const K4=['sk','helm','hut','skFree'];const _hp=heroPack;heroPack=function(){const h=_hp();h.v=130;for(const k of K4)if(G[k]!==undefined)h.g[k]=JSON.parse(JSON.stringify(G[k]));return h};
+ const _hu=heroUnpack;heroUnpack=function(h){const g=h&&h.g;if(g&&h.v>=130)for(const k of K4){if(g[k]===undefined||g[k]===null)delete G[k];else G[k]=g[k]}_hu(h);try{setStoryGoal();storyHUD()}catch(e){}}}
+
+// ---------- 7) Takt ----------
+let v13T=0;
+(function v13Tick(){requestAnimationFrame(v13Tick);try{beamTick();const n=coNow();if(n-v13T>.5){v13T=n;hutTick();if(started&&playing)verTick()}}catch(e){if(!v13Tick.e){v13Tick.e=1;blog('err','V13: '+e.message);console.warn('v13',e)}}})();
+
+</script>
+<script>/* js/v13b.js */
+// ===== Blockhelden 13 (Teil B): Zeitreise zu Skënderbeu – die Burg von Kruja (1443–1450) =====
+// Fakten: gesichert oder als „Die Albaner erzählen …“ gekennzeichnet. Das Heer des Sultans ist nur als Lager mit Katapulten zu sehen, gekämpft wird gegen Maschinen, nie gegen Menschen.
+
+// ---------- Welt 5: Kruja ----------
+const KVH=54,KPH=37,LEZ={x:-100,z:-125},TOP={x:-100,z:92},ARI={x:28,z:132},DUK={x:112,z:-78},KFL=[[LEZ,19,38],[TOP,13,38],[ARI,13,41],[DUK,13,66]],TOW={x:16,z:-16},TOWY=KVH+16;
+const kFix=f=>{const o=SEED;SEED=1443;try{return f()}finally{SEED=o}}; // diese Welt sieht bei allen gleich aus
+const krX=z=>-137+Math.sin(z*.025)*9,kRad=(x,z)=>Math.hypot(x/1.15,z);
+function kHt0(x,z){let h=KPH+(fbm(x*.02,z*.02,801)-.5)*9;const r=Math.hypot(x,z),d=kRad(x,z);
+ h+=smst(40,150,x+(fbm(x*.012,z*.012,802)-.5)*80)*(32+fbm(x*.04,z*.04,803)*20);
+ {const e=Math.hypot(Math.max(0,Math.abs(x+90)-24),Math.max(0,Math.abs(z)-46)),t=smst(14,0,e);h=h*(1-t)+KPH*t} // Wiese vor der Burg
+ for(const[p,R,y]of KFL){const q=Math.hypot(x-p.x,z-p.z);if(q<R+12){const t=smst(R+12,R-2,q);h=h*(1-t)+y*t}}
+ {const t=smst(62,34,d);h=h*(1-t)+KVH*t} // Burgberg
+ if(x<-33&&x>-82&&Math.abs(z)<8){const y=KVH-clamp((-34-x)/42,0,1)*(KVH-KPH),t=smst(8,3,Math.abs(z));h=h*(1-t)+y*t} // Weg zur Burg
+ {const dr=Math.abs(x-krX(z));if(dr<8){const t=smst(2.5,8,dr);h=h*t+SEA*(1-t)}}
+ if(r>165){const t=smst(165,195,r);h=h*(1-t)+(SEA-8)*t}return Math.max(3,Math.min(H-8,Math.floor(h)))}
+const KHC=new Map();function kHt(x,z){const k=(x+4096)*8192+z+4096;let v=KHC.get(k);if(v===undefined){if(KHC.size>150000)KHC.clear();v=kFix(()=>kHt0(x,z));KHC.set(k,v)}return v}
+const KSTR=new Map();
+function kPut(x,y,z,id){{const q=x+','+z,t=ETOP[5].get(q);if(id&&(!t||y>=t[0]))ETOP[5].set(q,[y,id])}const k=ck(x>>4,z>>4);let a=KSTR.get(k);if(!a)KSTR.set(k,a=[]);a.push(x,y,z,id)}
+const kSt=(x,y,z)=>((x*7+y*13+z*5)%7+7)%7<2?4:44; // Mauer: Steinziegel mit etwas Bruchstein
+function kHouse(cx,cz,dx,dz,V,v){for(let x=cx-3;x<=cx+3;x++)for(let z=cz-3;z<=cz+3;z++){const bx=Math.abs(x-cx)===3,bz=Math.abs(z-cz)===3;for(let y=V-3;y<=V;y++)kPut(x,y,z,y===V&&!bx&&!bz?17:4);for(let y=V+1;y<=V+4;y++)kPut(x,y,z,bx||bz?(bx&&bz?15:y<=V+2?4:44):0)}
+ for(let y=V+1;y<=V+2;y++)kPut(cx+dx*3,y,cz+dz*3,0);for(const s of[-1,1]){kPut(cx+(dx?-dx*3:s*3),V+2,cz+(dz?-dz*3:s*3),45);kPut(cx+(dx?dx*0:s*3),V+2,cz+(dz?dz*0:s*3),45)}
+ for(let k=0;k<=3;k++)for(let a=-4+k;a<=4-k;a++)for(let b=-4;b<=4;b++){const x=dx?cx+b:cx+a,z=dx?cz+a:cz+b,edge=Math.abs(a)===4-k;if(edge||k===3)kPut(x,V+5+k,z,43);else if(Math.abs(b)===3)kPut(x,V+5+k,z,44)}
+ kPut(cx,V+4,cz,118);eraRoom(kPut,cx,V,cz,dx,dz,v)}
+function kTent(x0,z0,col){const y=kHt(x0,z0);for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++){for(let y1=y-2;y1<=y;y1++)kPut(x0+dx,y1,z0+dz,y1===y?137:2);for(let a=1;a<=3;a++){const m=Math.max(Math.abs(dx),Math.abs(dz)),w=3-a;kPut(x0+dx,y+a,z0+dz,m===w&&!(dz===2&&dx===0&&a===1)?((dx+dz)&1?col:50):0)}}kPut(x0,y+1,z0+1,0);kPut(x0,y+1,z0+2,0);kPut(x0,y+3,z0,118)}
+(function kBuild(){const V=KVH;
+ // Ringmauer mit Wehrgang, Westtor und kleinem Südtor
+ for(let x=-40;x<=40;x++)for(let z=-35;z<=35;z++){const d=kRad(x,z);if(d<29.4||d>=33.2)continue;const gw=x<0&&Math.abs(z)<=2,gs=z>0&&Math.abs(x)<=1;
+  if(d<31){if(!gw&&!gs)kPut(x,V+5,z,17);else kPut(x,V+5,z,17);continue}
+  for(let y=V-7;y<=V+6;y++){if(y>V&&((gw&&y<=V+4)||(gs&&y<=V+3))){kPut(x,y,z,0);continue}kPut(x,y,z,y===V&&(gw||gs)?88:kSt(x,y,z))}if(d>=32.2&&((x+z)&1)===0)kPut(x,V+7,z,44)}
+ // Türme am Westtor
+ for(const s of[-1,1])for(let x=-41;x<=-36;x++)for(let z=s*6-2;z<=s*6+2;z++){for(let y=V-9;y<=V+9;y++)kPut(x,y,z,kSt(x,y,z));if((x===-41||x===-36||Math.abs(z-s*6)===2)&&((x+z)&1)===0)kPut(x,V+10,z,44);if(x===-38&&z===s*6)kPut(x,V+10,z,118)}
+ // vier Rundtürme
+ for(const[ax,az]of[[1,1],[1,-1],[-1,1],[-1,-1]]){const cx=Math.round(ax*25.5),cz=Math.round(az*22.5);for(let x=-4;x<=4;x++)for(let z=-4;z<=4;z++){const q=Math.hypot(x,z);if(q>3.7)continue;for(let y=V-8;y<=V+8;y++)kPut(cx+x,y,cz+z,kSt(cx+x,y,cz+z));if(q>2.8&&((x+z)&1)===0)kPut(cx+x,V+9,cz+z,44)}kPut(cx,V+9,cz,118)}
+ // Treppe zum Wehrgang beim Westtor
+ for(let i=0;i<5;i++)for(let z=8;z<=10;z++)for(let y=V+1;y<=V+1+i;y++)kPut(-20-i,y,z,44);for(let x=-34;x<=-25;x++)for(let z=8;z<=10;z++)if(kRad(x,z)<31)kPut(x,V+5,z,17);
+ // Wachturm mit Wendeltreppe (oben weht die Fahne)
+ {const ring=[];for(let x=-2;x<=2;x++)ring.push([x,2]);for(let z=1;z>=-2;z--)ring.push([2,z]);for(let x=1;x>=-2;x--)ring.push([x,-2]);for(let z=-1;z<=1;z++)ring.push([-2,z]);
+  for(let x=-3;x<=3;x++)for(let z=-3;z<=3;z++){const w=Math.abs(x)===3||Math.abs(z)===3,c=Math.abs(x)<2&&Math.abs(z)<2;for(let y=V-3;y<=V+16;y++)kPut(TOW.x+x,y,TOW.z+z,y<=V?44:w||c?kSt(x,y,z):0);if(w&&((x+z)&1)===0)kPut(TOW.x+x,V+17,TOW.z+z,44)}
+  for(let i=1;i<=16;i++){const[x,z]=ring[i%16];kPut(TOW.x+x,V+i,TOW.z+z,44)}for(const[i]of ring.entries()){const[x,z]=ring[i];if(i<13)kPut(TOW.x+x,V+16,TOW.z+z,44)}
+  for(let y=V+1;y<=V+2;y++)kPut(TOW.x-3,y,TOW.z+2,0);for(const[y,x,z]of[[4,0,1],[8,1,0],[12,0,-1],[7,-1,0],[14,-1,0]])kPut(TOW.x+x,V+y,TOW.z+z,118);for(const y of[6,11])for(const[x,z]of[[3,0],[0,-3],[-3,0],[0,3]])kPut(TOW.x+x,V+y,TOW.z+z,45);kPut(TOW.x,V+16,TOW.z,118)}
+ // Großer Saal von Skënderbeu
+ {const x0=4,x1=18,z0=5,z1=15;for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){const w=x===x0||x===x1||z===z0||z===z1;for(let y=V-2;y<=V;y++)kPut(x,y,z,y===V&&!w?17:44);for(let y=V+1;y<=V+5;y++)kPut(x,y,z,w?((x===x0||x===x1)&&(z===z0||z===z1)?15:kSt(x,y,z)):0)}
+  for(let y=V+1;y<=V+3;y++)for(let z=9;z<=11;z++)kPut(x0,y,z,0);for(const x of[7,11,15])for(const z of[z0,z1])for(let y=V+2;y<=V+3;y++)kPut(x,y,z,45);
+  for(let k=0;k<=6;k++)for(let x=x0-1;x<=x1+1;x++)for(const z of[z0-1+k,z1+1-k]){kPut(x,V+6+k,z,43);if((x===x0||x===x1)&&k<6)for(let q=z0+k;q<=z1-k;q++)kPut(x,V+6+k,q,44)}
+  for(let x=5;x<=16;x++)for(let z=9;z<=11;z++)kPut(x,V,z,z===10?137:137);for(const z of[9,11])kPut(17,V+1,z,137);kPut(17,V+1,10,59);kPut(17,V+2,10,59);
+  for(let x=8;x<=13;x++)for(const z of[6,14])kPut(x,V+1,z,17);kPut(9,V+2,6,98);kPut(12,V+2,14,99);for(const z of[6,14])for(let y=V+1;y<=V+3;y++)kPut(17,y,z,49);kPut(5,V+1,6,48);for(const x of[7,12,16])kPut(x,V+5,10,118)}
+ kHouse(-15,-10,1,0,V,1);kHouse(-3,-18,0,1,V,2);kHouse(-15,13,0,-1,V,3);kHouse(-9,22,1,0,V,0);
+ // Brunnen, Wege, Marktstände
+ for(let x=-1;x<=1;x++)for(let z=-1;z<=1;z++){if(x||z){kPut(x-4,V,z+5,4);kPut(x-4,V+1,z+5,4)}else for(let y=V-2;y<=V;y++)kPut(-4,y,5,13)}
+ for(let x=-80;x<=3;x++)for(let z=-1;z<=1;z++)if(kRad(x,z)<31||kRad(x,z)>33.2)kPut(x,kHt(x,z),z,88);for(let z=2;z<=46;z++)if(kRad(0,z)<31||kRad(0,z)>33.2)kPut(0,kHt(0,z),z,88);
+ for(const[sx,sz,g]of[[-24,-6,[98,99,70]],[-7,-5,[99,98,98]]]){for(const[a,b]of[[-2,-1],[2,-1],[-2,1],[2,1]])for(let y=V+1;y<=V+3;y++)kPut(sx+a,y,sz+b,15);for(let a=-2;a<=2;a++)for(let b=-1;b<=1;b++)kPut(sx+a,V+4,sz+b,a&1?137:50);for(let a=-1;a<=1;a++){kPut(sx+a,V+1,sz+1,17);kPut(sx+a,V+2,sz+1,g[a+1])}}
+ for(const[x,z]of[[3,-8],[-10,-3],[2,3],[-20,3]]){kPut(x,V+1,z,15);kPut(x,V+2,z,118)}
+ // Lezha: Halle der Fürsten (offen, mit Säulen) und zwei Häuser
+ {const W=38,cx=LEZ.x,cz=LEZ.z;for(let x=-8;x<=8;x++)for(let z=-6;z<=6;z++){for(let y=W-3;y<=W;y++)kPut(cx+x,y,cz+z,y===W?(Math.abs(x)<=5&&Math.abs(z)<=3?137:44):4);const col=(Math.abs(x)===8&&z%3===0)||(Math.abs(z)===6&&x%4===0);for(let y=W+1;y<=W+5;y++)kPut(cx+x,y,cz+z,col?8:0)}
+  for(let k=0;k<=3;k++)for(let x=-9+k*2;x<=9-k*2;x++)for(let z=-7+k*2;z<=7-k*2;z++)if(k===3||Math.abs(x)>=8-k*2||Math.abs(z)>=6-k*2)kPut(cx+x,W+6+k,cz+z,43);for(let x=-2;x<=2;x++)for(let z=-1;z<=1;z++)kPut(cx+x,W+1,cz+z,17);kPut(cx,W+2,cz,118);
+  kHouse(cx+15,cz+12,0,-1,kHt(cx+15,cz+12),1);kHouse(cx-14,cz+13,0,-1,kHt(cx-14,cz+13),2)}
+ // Fürst Topia an der Küste, Fürst Arianiti im Süden, Fürst Dukagjini in den Bergen
+ kHouse(TOP.x+7,TOP.z,-1,0,38,3);kTent(TOP.x-7,TOP.z-3,137);kHouse(ARI.x,ARI.z-7,0,1,41,1);kTent(ARI.x+8,ARI.z+3,137);
+ {const cx=DUK.x+6,cz=DUK.z,W=66;for(let x=-3;x<=3;x++)for(let z=-3;z<=3;z++){const w=Math.abs(x)===3||Math.abs(z)===3;for(let y=W-6;y<=W+9;y++)kPut(cx+x,y,cz+z,w?kSt(x,y,z):y<=W||y===W+9?44:0);if(w&&((x+z)&1)===0)kPut(cx+x,W+10,cz+z,44)}for(let y=W+1;y<=W+2;y++)kPut(cx-3,y,cz,0);kPut(cx,W+8,cz,118);eraRoom(kPut,cx,W,cz,-1,0,1);for(const y of[4,7])for(const[x,z]of[[0,3],[0,-3],[3,0]])kPut(cx+x,W+y,cz+z,45)}
+ // Zaun und Heu beim Hirten
+ for(const[x,z]of[[10,47],[11,48],[12,47]])kPut(x,kHt(x,z)+1,z,70)})();
+function genKru(cx,cz){const d=new Uint8Array(16*16*H),x0=cx*16,z0=cz*16,I=(lx,y,lz)=>(y*16+lz)*16+lx;
+ for(let lz=0;lz<16;lz++)for(let lx=0;lx<16;lx++){const x=x0+lx,z=z0+lz,h=kHt(x,z),r=Math.hypot(x,z),dr=Math.abs(x-krX(z)),river=dr<8,ocean=r>180,cd=kRad(x,z);
+  d[I(lx,0,lz)]=12;for(let y=1;y<=h;y++){let id=y<h-3?3:2;if(y===h)id=(river||ocean)&&h<=DWL+1?5:h>74?9:h>62?3:1;d[I(lx,y,lz)]=id}
+  if(river&&h<DWL)for(let y=h+1;y<=DWL;y++)d[I(lx,y,lz)]=13;if(ocean&&h<SEA)for(let y=h+1;y<=SEA;y++)d[I(lx,y,lz)]=13;
+  if(river||ocean||cd<36||h>62||(x<-33&&x>-84&&Math.abs(z)<6)||KFL.some(([p,R])=>Math.hypot(x-p.x,z-p.z)<R))continue;const mead=x<-64&&x>-116&&Math.abs(z)<48;
+  const q=kFix(()=>h2(x,z,811)),t2=kFix(()=>h2(x,z,812));if(h+1<H&&d[I(lx,h,lz)]===1){if(q<.035&&!mead)d[I(lx,h+1,lz)]=cd<75?74:75;else if(q<.12)d[I(lx,h+1,lz)]=73;else if(q>.985)d[I(lx,h+1,lz)]=76}
+  const wood=x>48||z<-70||z>78;if(!mead&&lx>=2&&lx<=13&&lz>=2&&lz<=13&&t2<(wood?.035:.006)){const fir=h>50||z<-60,th=4+(q*3|0),L=fir?21:15;
+   for(let y=h+1;y<=h+th+(fir?1:0);y++)d[I(lx,y,lz)]=L;for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++)for(let c=-1;c<=2;c++){if(Math.abs(a)+Math.abs(b)+(fir?c+1:Math.abs(c))>3)continue;const yy=h+th+c;if(yy<H&&(!d[I(lx+a,yy,lz+b)]||d[I(lx+a,yy,lz+b)]===73))d[I(lx+a,yy,lz+b)]=L+1}}}
+ const S=KSTR.get(ck(cx,cz));if(S)for(let i=0;i<S.length;i+=4){const lx=S[i]-x0,lz=S[i+2]-z0,y=S[i+1];if(lx>=0&&lx<16&&lz>=0&&lz<16&&y>0&&y<H){d[I(lx,y,lz)]=S[i+3];if(y+1<H){const u=d[I(lx,y+1,lz)];if(u===73||u===74||u===75||u===76)d[I(lx,y+1,lz)]=0}}}
+ return mkChunk(cx,cz,d)}
+// Die Mauern halten: Burg, Lezha und die Häuser der Fürsten kann niemand kaputt machen (selbst Gebautes schon)
+let kProtT=-9;const kProt=(x,z)=>kRad(x,z)<41||KFL.some(([p,R])=>Math.hypot(x-p.x,z-p.z)<R+3);
+{const _sb=setB;setB=function(x,y,z,id,o){if(DIM===5&&!(o&&(o.nonet===1||o.tmp||o.force))&&kProt(x,z)){const old=getB(x,y,z),b=B[old];if(old&&b&&!b.support&&!b.liquid){const m=EDITS.get(ck(x>>4,z>>4));if(!(m&&m.has((y*16+(z&15))*16+(x&15)))){if(coNow()-kProtT>4){kProtT=coNow();toast('🏰 Die alten Mauern halten! Hier kannst du nichts kaputt machen.')}return false}}}return _sb(x,y,z,id,o)}}
+
+// ---------- Leute ----------
+const SK=()=>G.sk||(G.sk={q:0});
+const SPPL=[
+ {p:'sk_vrana',n:'Vrana Konti',at:()=>[-26,3,KVH+1],st:{shirt:0x8a8f98,arms:0xb8bec8,pants:0x4a3a2a,belt:RED,beard:0x3a2a1a,hair:0x3a2a1a},pl:1,sw:1,t:'🛡️ Burg-Kommandant'},
+ {p:'sk_sken',n:'Skënderbeu',at:q=>q===6?[LEZ.x,LEZ.z-4,39]:q===8||q===7?[-22,-2,KVH+1]:[13,10,KVH+1],st:{robe:1,shirt:0x9a1420,arms:0xc4cad4,pants:0x3a2a1a,belt:0xe0a92a,beard:0x6a4a2a,hair:0x6a4a2a},helm:1,cape:1,sw:1,t:'🦅 Gjergj Kastrioti'},
+ {p:'sk_mam',n:'Mamica',at:()=>[-3,-12,KVH+1],st:{robe:1,shirt:0xa8202a,arms:W_,belt:0xffd23a,hair:0x3a2010},sc:W_,t:'🧵 Skënderbeus Schwester'},
+ {p:'sk_gjon',n:'Bariu Gjon',at:()=>[8,46],st:{shirt:W_,pants:0x6a4a2a,belt:RED,hair:0x3a2a1a},vest:0x6a4a2a,pl:1,t:'🐐 Ziegenhirte'},
+ {p:'sk_top',n:'Andrea Topia',at:q=>q===6?[LEZ.x-5,LEZ.z,39]:[TOP.x,TOP.z,39],st:{robe:1,shirt:0x1e4a8a,arms:W_,belt:0xffd23a,beard:0x9a9a9a,hair:0x8a8a8a},pl:1,t:'⛵ Fürst an der Küste'},
+ {p:'sk_ari',n:'Gjergj Arianiti',at:q=>q===6?[LEZ.x+5,LEZ.z,39]:[ARI.x,ARI.z+1,42],st:{robe:1,shirt:0x2a6a3a,arms:W_,belt:0xffd23a,beard:0x3a2a1a,hair:0x3a2a1a},pl:1,t:'🐎 Fürst im Süden'},
+ {p:'sk_duk',n:'Pal Dukagjini',at:q=>q===6?[LEZ.x,LEZ.z+4,39]:[DUK.x-1,DUK.z,67],st:{robe:1,shirt:0x5a3a7a,arms:W_,belt:0xffd23a,beard:0xd8d8d8,hair:0xc8c8c8},pl:1,t:'⛰️ Fürst der Berge'}];
+for(const q of SPPL){VSTYLE[q.p]=Object.assign({robe:0},q.st);PROF[q.p]=q.t}
+{const _mv=MOBDEF.dorf.build;mkVillager=MOBDEF.dorf.build=function(o){const g=_mv(o);try{const q=SPPL.find(a=>a.p===o.prof),u=g.userData,hd=u.head;if(q&&hd){if(q.vest!==undefined)mbox(.64,.5,.35,q.vest,0,1.2,0,g);if(q.pl)mkPlis(hd);if(q.helm){mkHelm(hd);for(const c of g.children)if(c.isSprite||c.type==='Sprite')c.position.y=2.98}
+  if(q.sc){mbox(.56,.2,.56,q.sc,0,.55,-.02,hd);mbox(.56,.34,.12,q.sc,0,.36,-.25,hd)}if(q.cape){const c=mbox(.72,1.15,.06,0x7a0e18,0,.98,-.24,g);c.rotation.x=.1;mbox(.5,.1,.3,0xe0a92a,0,1.46,0,g)}
+  if(q.sw&&u.armR){const s=pivot(u.armR,0,-.62,.1);mbox(.05,.05,.8,0xdfe6f0,0,0,.5,s);mbox(.22,.06,.06,0xe0a92a,0,0,.1,s)}}}catch(e){}return g}}
+const SMOB=new Map();let skT=0;
+function skPeople(){const q=SK().q|0;for(const[k,m]of SMOB)if(!MOBS.includes(m)||DIM!==5){if(MOBS.includes(m))removeMob(m);SMOB.delete(k)}if(DIM!==5)return;
+ for(const s of SPPL){const[x,z,y]=s.at(q),m=SMOB.get(s.p);if(m){if(m.px===x&&m.pz===z)continue;if(Math.hypot(m.x-P.x,m.z-P.z)<9&&dlgOpen)continue;removeMob(m);SMOB.delete(s.p)}
+  if(Math.hypot(x-P.x,z-P.z)>80||!CH.get(ck(x>>4,z>>4)))continue;const n=spawnMob('dorf',x+.5,y||groundY(x+.5,z+.5,H-4)+.05,z+.5,{prof:s.p,name:s.n,home:{x:x+.5,z:z+.5}});if(n){n.px=x;n.pz=z;SMOB.set(s.p,n)}}
+ if(Math.hypot(P.x,P.z)>DRAD+30){const a=Math.atan2(P.z,P.x);P.x=Math.cos(a)*(DRAD+20);P.z=Math.sin(a)*(DRAD+20);toast('🌫️ Hier ist der Zeitnebel – weiter geht es nicht.')}}
+{const _ds=dimSpawn;dimSpawn=function(np,nh,rp,loaded){if(DIM!==5)return _ds(np,nh,rp,loaded);if(np>=8||SG)return;const[x,z]=rp(24,50);if(!loaded(x,z)||kRad(x,z)<44||Math.hypot(x,z)>165)return;const y=hmAt(x,z);if(getB(x,y,z)!==1||solidAt(x,y+1,z))return;spawnMob(['schaf','schaf','kuh','huhn'][Math.random()*4|0],x+.5,y+1,z+.5)}}
+
+// ---------- Ziegen mit Lichtern (Legende) ----------
+const GOA=[[46,36],[62,14],[60,-22],[40,58],[20,64]];
+function mkZiege(){const g=quadruped({bw:.5,bh:.5,bl:.95,c:0xe8e0d0,legH:.5,hw:.32,hh:.34,hl:.42,hc:0xf2ece0,legC:0x8a7a66}),h=g.userData.head;for(const s of[-1,1]){const a=mbox(.07,.34,.07,0x6a5a48,s*.1,.3,-.02,h);a.rotation.x=-.5;mbox(.05,.05,.02,0x6a5a48,s*.16,.1,.1,h)}mbox(.08,.18,.06,0xd8ccb8,0,-.24,.3,h);
+ const L=new THREE.Group();for(const s of[-1,1]){const b=glowBall(.24,0xffc040);scene.remove(b);b.position.set(s*.11,.56,-.12);L.add(b)}h.add(L);L.visible=false;g.userData.L=L;return g}
+MOBDEF.ziege={n:'Ziege',hp:20,spd:1,w:.4,h:1.1,villager:1,build:mkZiege,ai(m,dt){const u=m.g.userData;m.t+=dt;u.L.visible=!!m.lit;if(m.lit){m.a=(m.a||Math.random()*6)+dt*.35;m.x=m.hx+Math.cos(m.a)*3;m.z=m.hz+Math.sin(m.a)*3;m.y=groundY(m.x,m.z,H-4);m.yaw=-m.a;animQ(m.g,1.1,dt)}else{u.head.rotation.x=Math.sin(m.t*1.4)*.25+.1;animQ(m.g,0,dt)}m.g.position.set(m.x,m.y,m.z);m.g.rotation.y=m.yaw;return true}};
+const ZMOB=new Map();
+function goatTick(){const T=SK(),on=DIM===5&&T.q===7&&T.gj;for(const[i,m]of ZMOB)if(!on||!MOBS.includes(m)){if(MOBS.includes(m))removeMob(m);ZMOB.delete(i)}if(!on)return;T.goats=T.goats|0;
+ GOA.forEach(([x,z],i)=>{let m=ZMOB.get(i);if(!m){if(Math.hypot(x-P.x,z-P.z)>95||!CH.get(ck(x>>4,z>>4)))return;m=spawnMob('ziege',x+.5,groundY(x+.5,z+.5,H-4)+.02,z+.5,{prof:'sk_goat',name:'Ziege'});m.hx=x+.5;m.hz=z+.5;m.lit=T.goats>>i&1;ZMOB.set(i,m)}if(!m.lit&&Math.hypot(P.x-m.x,P.y-m.y,P.z-m.z)<3.2)goatLit(i,m)})}
+const goatN=()=>{let c=0;for(let i=0;i<5;i++)c+=(SK().goats|0)>>i&1;return c};
+function goatLit(i,m){const T=SK();if(T.goats>>i&1)return;T.goats=(T.goats|0)|1<<i;if(m)m.lit=1;sfx('star');burst(P.x,P.y+1.5,P.z,0xffd23a,16,3,.6,0);const n=goatN();toast(n<5?`🕯️ Diese Ziege leuchtet! ${n} von 5`:'🕯️ Alle 5 Ziegen leuchten! Geh zurück zu Bariu Gjon.');skGoal();saveGame(false)}
+
+// ---------- Die Fahne: roter Grund, schwarzer Doppeladler ----------
+let FLG=null,FLT=0;
+function flagTex(){const c=document.createElement('canvas');c.width=192;c.height=128;const g=c.getContext('2d');g.fillStyle='#d5121e';g.fillRect(0,0,192,128);g.fillStyle='#0c0c0e';g.save();g.translate(96,64);g.scale(1.05,1.05);
+ for(const s of[-1,1]){g.save();g.scale(s,1);g.beginPath();g.moveTo(0,-14);g.lineTo(5,-24);g.lineTo(6,-38);g.lineTo(13,-46);g.lineTo(22,-45);g.lineTo(31,-38);g.lineTo(22,-37);g.lineTo(18,-32);g.lineTo(17,-22); // Hals und Kopf
+  g.lineTo(24,-26);g.lineTo(34,-40);g.lineTo(37,-30);g.lineTo(46,-37);g.lineTo(47,-26);g.lineTo(56,-30);g.lineTo(55,-18);g.lineTo(63,-19);g.lineTo(59,-7);g.lineTo(66,-5);g.lineTo(58,4);g.lineTo(62,9);g.lineTo(50,12);g.lineTo(50,19);g.lineTo(38,16);g.lineTo(34,24);g.lineTo(25,16); // Flügel
+  g.lineTo(20,22);g.lineTo(30,30);g.lineTo(36,29);g.lineTo(33,34);g.lineTo(37,39);g.lineTo(29,37);g.lineTo(26,42);g.lineTo(23,35);g.lineTo(12,28); // Fuß
+  g.lineTo(16,42);g.lineTo(11,40);g.lineTo(9,50);g.lineTo(4,44);g.lineTo(0,54);g.closePath();g.fill();g.restore()}
+ g.restore();return new THREE.CanvasTexture(c)}
+function flagTick(dt){const T=SK(),q=T.q|0,show=DIM===5&&(q>=4||T.up>0);if(!show){if(FLG)FLG.visible=false;return}
+ if(!FLG){FLG=new THREE.Group();const mt=new THREE.MeshLambertMaterial({map:flagTex(),side:THREE.DoubleSide});FLG.fl=[];for(const[x,y,z,s,big]of[[TOW.x+.5,TOWY+1,TOW.z+.5,1,1],[-37.5,KVH+10,-5.5,.6],[-37.5,KVH+10,6.5,.6]]){const g=new THREE.Group();g.position.set(x,y,z);g.scale.setScalar(s);mbox(.16,9,.16,0x6a4a2a,0,4.5,0,g);mbox(.3,.3,.3,0xe0a92a,0,9.1,0,g,{emissive:0x4a3000});
+   const m=new THREE.Mesh(new THREE.PlaneGeometry(4.8,3.2,14,1),mt);m.position.set(2.5,7.2,0);g.add(m);FLG.add(g);FLG.fl.push({g,m,big})}scene.add(FLG)}
+ FLG.visible=true;FLT+=dt;if(q<4&&T.up>0)T.up=Math.min(1,T.up+dt/4.5);for(const f of FLG.fl){f.g.visible=!!f.big||q>=4;f.m.position.y=f.big&&q<4?2+5.2*T.up:7.2;const a=f.m.geometry.attributes&&f.m.geometry.attributes.position;if(a&&a.setZ){for(let i=0;i<a.count;i++){const u=(a.getX(i)+2.4)/4.8;a.setZ(i,Math.sin(u*7-FLT*5)*.32*u)}a.needsUpdate=true}}
+ if(q<4&&T.up>=1){T.q=4;delete T.up;sfx('win');burst(TOW.x+.5,TOWY+8,TOW.z+.5,0xffd23a,50,7,1.2,3);skGoal();saveGame(false);skDone('🦅 Die Fahne weht!',`${sq('Flamuri valëvitet!','Die Fahne weht!')}<p>Alle in Kruja jubeln. Der <b>schwarze Adler mit zwei Köpfen</b> war das Zeichen der Familie Kastrioti.</p>${dFact('fahne')}<p>Geh zurück zu <b>Skënderbeu</b> in den großen Saal.</p>`)}}
+const skDone=(t,h,b)=>setTimeout(()=>dlg(t,h,[{t:b||'Weiter!',c:'pri',f:()=>{skGoal();lockPointer()}}]),500);
+
+// ---------- Fakten und Wörter ----------
+Object.assign(DFACT,{
+ sken:'Skënderbeu hieß eigentlich Gjergj Kastrioti. „Skënderbeu“ kommt von „Iskender Bey“ und heißt: Herr Alexander. Er ist der Nationalheld der Albaner.',
+ kruja43:'Am 28. November 1443 kam Skënderbeu nach Kruja zurück und hisste dort seine Fahne. Der 28. November ist bis heute der Feiertag der albanischen Fahne.',
+ fahne:'Die Fahne Albaniens ist rot mit einem schwarzen Adler. Er hat zwei Köpfe. Schon die Familie Kastrioti hatte diesen Adler als Zeichen.',
+ arber:'Früher nannten die Albaner ihr Land Arbëria und sich selbst Arbër. Heute sagen sie Shqipëria und Shqiptar.',
+ lezha:'Am 2. März 1444 trafen sich die albanischen Fürsten in der Stadt Lezha. Sie versprachen, zusammenzuhalten, und machten Skënderbeu zu ihrem Anführer.',
+ stock:'Die Albaner erzählen: Skënderbeu zeigte ein Bündel Stöcke. Einer allein bricht leicht. Alle zusammen bricht keiner!',
+ ziegen:'Die Albaner erzählen: In der Nacht schickte Skënderbeu Ziegen mit Kerzen an den Hörnern über den Berg. Im Lager dachten alle, da kommt ein riesiges Heer!',
+ krieg50:'1450 stand das große Heer des Sultans mehrere Monate vor Kruja. Vrana Konti verteidigte die Burg. Vor dem Winter zog das Heer wieder ab – Kruja war frei!',
+ vrana:'Der Sultan bot Vrana Konti viel Silber, damit er die Burg aufgibt. Er sagte Nein. Er hielt sein Wort.',
+ kanone:'Das Heer des Sultans hatte schon große Kanonen dabei. Sie schossen schwere Steinkugeln auf die Mauern.',
+ helm:'Der Helm von Skënderbeu hat oben einen goldenen Ziegenkopf mit Hörnern. Heute steht er in einem Museum in Wien.',
+ freiheit:'So steht es im alten Buch von Marin Barleti: „Die Freiheit habe ich euch nicht gebracht – ich habe sie hier bei euch gefunden.“',
+ vier:'Skënderbeu verteidigte sein Land fast 25 Jahre lang, bis zu seinem Tod im Jahr 1468.'});
+const SALB=[['flamuri','die Fahne'],['kështjella','die Burg'],['shqiponja','der Adler'],['dhia','die Ziege'],['letra','der Brief'],['kulla','der Turm'],['liria','die Freiheit'],['dimri','der Winter'],['kali','das Pferd'],['shpata','das Schwert'],['drita','das Licht'],['dera','die Tür'],['mali','der Berg'],['miku','der Freund']];
+const skWrong=(r,n=2)=>shuffle(SALB.filter(w=>w[1]!==r)).slice(0,n).map(w=>w[1]);
+
+// ---------- Kapitel, Ziele ----------
+CHT[17]='Skënderbeu';CHT[18]='Ein Held der Zeit';
+function skFrei(){return creativeMode()||!!G.skFree||!!(G.tr&&G.tr.q>=9)}
+{const _sg=storyGoal;storyGoal=function(){const st=stCh();if(DIM===5&&st!==17){const g=skTarget();return{c:Math.min(st,18),t:'Zeitreise: Skënderbeu',txt:g?g.txt:'Erkunde Kruja!'}}if(st<17)return _sg();
+ if(st===17){if(DIM===5){const g=skTarget();return{c:17,t:CHT[17],txt:g?g.txt:'Erkunde Kruja!'}}return{c:17,t:CHT[17],txt:DIM===4?'Hier in Dardania hast du alles geschafft. Reise nach Hause und dann zu Skënderbeu!':countItem(290)||creativeMode()?'Nimm die Zeitmaschine in die Hand und reise ins Jahr 1443 – zu Skënderbeu in die Burg von Kruja!':'Bestehe eine Prüfung bei Lehrerin Lena. Dann bekommst du Zeitstaub für die Reise zu Skënderbeu.'}}
+ return{c:18,t:CHT[18],txt:'Du bist ein Held der Zeit! Du kennst Dardania und Skënderbeu. Die nächste Zeitreise kommt bald … (1912)'}}}
+const PFL=()=>countItem(74);
+function skTarget(){const T=SK(),q=T.q|0,t=(p,txt)=>{const s=SPPL.find(a=>a.p===p),[x,z]=s.at(q);return{x:x+.5,z:z+.5,n:s.n,txt}};
+ if(q===0)return t('sk_vrana','Geh durch das Tor und sprich mit Vrana Konti, dem Kommandanten der Burg.');
+ if(q===1)return t('sk_sken','Sprich mit Skënderbeu im großen Saal (rotes Dach, roter Teppich).');
+ if(q===2){if(T.mam&&PFL()<5&&!creativeMode())return{x:-46.5,z:26.5,n:'Mohnblumen',np:1,txt:`Pflücke 5 rote Mohnblumen vor der Burg. Du hast ${PFL()}.`};return t('sk_mam',T.mam?'Bring Mamica die 5 Mohnblumen.':'Sprich mit Mamica, der Schwester von Skënderbeu. Sie näht die Fahne.')}
+ if(q===3)return{x:TOW.x+.5,z:TOW.z+.5,n:'Wachturm',np:1,txt:'Steig im Wachturm die Treppe ganz nach oben (oder flieg) und hisse die Fahne!'};
+ if(q===4)return t('sk_sken','Geh zurück zu Skënderbeu in den großen Saal.');
+ if(q===5){const b=T.br||{};for(const[k,n]of[['sk_top','Andrea Topia an der Küste'],['sk_ari','Gjergj Arianiti im Süden'],['sk_duk','Pal Dukagjini in den Bergen']])if(!b[k])return t(k,`Bring den Brief zu ${n}. (${Object.keys(b).length} von 3)`)}
+ if(q===6)return t('sk_sken','Alle Fürsten sind in Lezha! Geh zum Treffen und sprich mit Skënderbeu.');
+ if(q===7){if(!T.gj)return t('sk_gjon','Es ist 1450. Das Heer des Sultans kommt! Sprich mit Bariu Gjon, dem Ziegenhirten, vor dem Südtor.');if(goatN()<5){let best=null;GOA.forEach(([x,z],i)=>{if(T.goats>>i&1)return;const d=Math.hypot(x-P.x,z-P.z);if(!best||d<best.d)best={d,x,z}});return{x:best.x+.5,z:best.z+.5,n:'Ziege',np:1,txt:`Geh ganz nah zu den Ziegen und zünde ihre Kerzen an: ${goatN()} von 5.`}}return t('sk_gjon','Alle Ziegen leuchten. Geh zurück zu Bariu Gjon.')}
+ if(SG)return{x:-90,z:.5,n:'Katapulte',np:2,txt:'Zerstöre die drei Katapulte und dann die Riesen-Kanone auf der Wiese vor der Burg!'};
+ if(q===8){return t('sk_vrana','Sprich mit Vrana Konti am Tor. Er wartet auf dein Zeichen!')}
+ if(q===9)return t('sk_sken','Gewonnen! Geh zu Skënderbeu in den großen Saal.');return null}
+let skKey='';
+function skGoal(force){if(DIM!==5)return;if(G.goal&&(G.goal.fr||G.goal.pin)&&!force)return;const g=skTarget(),key=g?g.n+'|'+g.x+'|'+g.z:'';if(!force&&key===skKey)return;skKey=key;G.goal=g&&g.np!==2?{x:g.x,z:g.z,n:g.n,d:5,np:g.np}:null}
+{const _ssg=setStoryGoal;setStoryGoal=function(){if(DIM===5){skGoal(true);return}_ssg()}}
+// Himmel: Tag, Nacht mit den Ziegen, Morgenrot vor dem Kampf, Winter nach dem Sieg
+const KSKY={d:[.92,0x8ec9ff,0],n:[.3,0x18204a,1],m:[.8,0xf4b98a,0],w:[.82,0xc6d2e2,0]};let SNOW=0,skMix=null;
+function skSky(dt){const T=SK(),q=T.q|0,k=KSKY[SG?'m':q===7&&T.gj?'n':q===8?'m':q===9?'w':'d'],D=DIMS[5];if(!skMix)skMix=new THREE.Color(D.sky);const a=Math.min(1,dt*.8);D.day+=(k[0]-D.day)*a;D.stars=(D.stars||0)+(k[2]-(D.stars||0))*a;skMix.lerp(new THREE.Color(k[1]),a);D.sky=skMix.getHex();
+ if(q===9||SNOW>0){SNOW-=dt;if(Math.random()<dt*30)for(let i=0;i<3;i++)burst(P.x+(Math.random()-.5)*26,P.y+6+Math.random()*7,P.z+(Math.random()-.5)*26,0xffffff,1,.7,3.4,1.1)}}
+function skYear(big,small){let el=$('yearfx');if(!el){el=document.createElement('div');el.id='yearfx';document.body.appendChild(el)}el.innerHTML=`<b>${big}</b><span>${small}</span>`;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');sfx('portal')}
+
+// ---------- Ankommen ----------
+function skArrive(){const T=SK(),first=!T.seen,x=T.q?.5:-50.5;goDim(5,x,KVH+2,.5);P.y=kHt(Math.floor(x),0)+1.2;P.fallY=P.y;P.yaw=-Math.PI/2;P.pitch=0;skKey='';if(T.q>=10)T.q=10;setTimeout(()=>{skGoal(true);if(!first){toast('🏰 Willkommen zurück in Kruja!');return}T.seen=1;skYear('1443','Kruja');
+  setTimeout(()=>dlg('🏰 Kruja – im Jahr 1443',`<p>Die Zeitmaschine hat dich fast <b>600 Jahre</b> zurückgebracht. Vor dir steht die <b>Burg von Kruja</b> auf ihrem Berg.</p>${dFact('arber')}<p>Hier lebt der größte Held der Albaner: <b>Skënderbeu</b>. Geh durch das Tor!</p>`,[{t:'Los!',c:'pri',f:()=>lockPointer()}]),2300)},1600)}
+function skCame(nm){const T=SK();skKey='';skGoal(true);if(T.seen){toast(`⏳ ${nm} hat dich nach Kruja mitgenommen!`);return}T.seen=1;dlg('🏰 Kruja – um 1443',`<p><b>${esc(nm)}</b> hat dich fast <b>600 Jahre</b> in die Vergangenheit mitgenommen! Du bist bei <b>Skënderbeu</b> in der Burg von Kruja.</p>${dFact('arber')}<p>Zurück nach Hause: Menü → <b>🏠 Nach Hause</b> (oder mit der Zeitmaschine).</p>`,[{t:'Los!',c:'pri',f:()=>lockPointer()}])}
+
+// ---------- Gespräche ----------
+{const _st=storyTalk;storyTalk=function(m){const pr=m.prof||'';if(pr==='sk_goat'){const e=[...ZMOB].find(a=>a[1]===m);if(e&&!m.lit)goatLit(e[0],m);else toast('🐐 Mäh!');return true}if(pr.startsWith('sk_')){skTalk(m,pr);return true}return _st(m)}}
+const skAdd=(a,b)=>klasse()>=2?[rnd(18,38),rnd(13,28)]:[rnd(5,9),rnd(3,8)];
+function skTalk(m,pr){const T=SK(),q=T.q|0,who=SPPL.find(a=>a.p===pr)||{n:m.name},TT=`${PROF[pr]||''} · ${esc(who.n)}`,back=()=>{skGoal();saveGame(false);lockPointer()},D=(h,b,f)=>dlg(TT,h,[{t:b,c:'pri',f:f||back}]),again=()=>skTalk(m,pr);
+ if(pr==='sk_vrana'){
+  if(q===0){D(`${sq('Ndal! Kush je ti?','Halt! Wer bist du?')}<p>Ich bin <b>Vrana Konti</b>. Ich bewache die Burg. Nur Freunde dürfen hinein! Was sagst du?</p>`,'Antworten',()=>sqQuiz(TT,'Wie sagst du: „Ich bin ein Freund“?','Unë jam mik.',['Unë jam dhi.','Mirupafshim!'],ok=>{if(ok){T.q=1;D(`${sq('Mirë se erdhe në Krujë!','Willkommen in Kruja!')}<p>Geh in den großen Saal. Dort wartet <b>Skënderbeu</b>!</p>${dFact('sken')}`,'Zum Saal!')}else D('<p>Haha! „Unë jam dhi“ heißt: Ich bin eine Ziege. 🐐 „Ich bin ein Freund“ heißt <b>Unë jam mik.</b></p>','Nochmal',again)}));return}
+  if(q===8){if(SG){D(`${sq('Bashkë!','Zusammen!')}<p>Ziel auf die Katapulte! Erst wenn alle drei kaputt sind, kannst du die Riesen-Kanone treffen.</p>`,'Los!');return}
+   D(`${sq('Jam gati! Po ti?','Ich bin bereit! Und du?')}<p>Auf der Wiese stehen <b>drei Katapulte</b> und eine <b>Riesen-Kanone</b>. Sie wollen unsere Mauer kaputt schießen. Zerstöre sie mit deinem Blast!</p><p>👫 Zusammen mit einem Freund ist es leichter.</p>${dFact('vrana')}`,'⚔️ Burg verteidigen!',()=>{sgStart({});back()});return}
+  if(q>=10){dlg(TT,`${sq('Je trim!','Du bist mutig!')}<p>Willst du noch einmal üben, wie man die Burg verteidigt? 👫 Zusammen ist es leichter.</p>`,[{t:'⚔️ Burg verteidigen',c:'pri',f:()=>{sgStart({});back()}},{t:'👑 Schwer (am besten zusammen!)',c:'pri',f:()=>{sgStart({hard:1});back()}},{t:'Tschüss',f:back}]);return}
+  D(`${sq('Rrugë të mbarë!','Gute Reise!')}<p>${esc((skTarget()||{}).txt||'')}</p>`,'Okay');return}
+ if(pr==='sk_sken'){
+  if(q===0){D(`${sq('Kush je ti?','Wer bist du?')}<p>Sprich zuerst mit <b>Vrana Konti</b> am Tor.</p>`,'Okay');return}
+  if(q===1){T.q=2;D(`${sq('Unë jam Gjergj Kastrioti. Më quajnë Skënderbeu.','Ich bin Gjergj Kastrioti. Man nennt mich Skënderbeu.')}<p>Heute ist der <b>28. November 1443</b>. Kruja gehört wieder uns! Aber oben auf dem Turm fehlt noch etwas: <b>unsere Fahne</b>.</p><p>Geh zu meiner Schwester <b>Mamica</b>. Sie näht sie. Hilfst du ihr?</p>${dFact('kruja43')}`,'Ich helfe!');return}
+  if(q===2||q===3){D(`${sq('Ku është flamuri?','Wo ist die Fahne?')}<p>${esc(skTarget().txt)}</p>`,'Okay');return}
+  if(q===4){T.q=5;T.br={};D(`${sq('Bravo! Flamuri ynë!','Bravo! Unsere Fahne!')}<p>Jetzt sieht jeder: Wir sind frei. Aber allein ist Kruja zu klein. Der Sultan hat ein <b>riesiges Heer</b>.</p>${sq('Bashkimi bën fuqinë!','Zusammenhalt macht stark!')}<p>Bring meine <b>drei Briefe</b> zu den Fürsten: <b>Andrea Topia</b> an der Küste, <b>Gjergj Arianiti</b> im Süden und <b>Pal Dukagjini</b> in den Bergen.</p>`,'✉️ Briefe nehmen');return}
+  if(q===5){D(`${sq('Kam tri letra.','Ich habe drei Briefe.')}<p>${esc(skTarget().txt)}</p>`,'Okay');return}
+  if(q===6){D(`${sq('Mirë se erdhët, miq!','Willkommen, Freunde!')}<p>Es ist der <b>2. März 1444</b>. Alle Fürsten stehen hier in <b>Lezha</b>. Skënderbeu nimmt einen Stock. <i>Knack!</i> Er bricht sofort. Dann nimmt er <b>viele Stöcke</b> zusammen. Er drückt und drückt … sie brechen nicht!</p>`,'Was heißt das?',()=>sqQuiz(TT,'Was will Skënderbeu damit sagen?','Zusammen sind wir stark.',['Wir brauchen mehr Holz.','Stöcke sind gefährlich.'],ok=>{if(!ok){D('<p>Denk nochmal nach: Ein Stock bricht. <b>Viele zusammen</b> brechen nicht …</p>','Nochmal',again);return}
+    D(`${sq('Të japim besën!','Wir geben dir unser Wort!')}<p>Die Fürsten rufen: „Skënderbeu soll uns anführen!“ So entsteht der <b>Bund von Lezha</b>. Und du warst dabei!</p>${dFact('stock')}${dFact('lezha')}`,'Weiter!',()=>{T.q=7;P.stars+=3;blog('story','Kruja: Bund von Lezha');skYear('1450','Sechs Jahre später …');setTimeout(()=>{skGoal(true);saveGame(false);dlg('⚠️ Das Heer kommt!',`<p>Sechs Jahre sind vergangen. Der <b>Sultan</b> ist mit einem riesigen Heer gekommen. Auf der Wiese vor Kruja stehen überall Zelte, Katapulte und sogar eine <b>Riesen-Kanone</b>.</p><p>Skënderbeu hat einen schlauen Plan. Dafür braucht er … <b>Ziegen</b>! 🐐 Geh zu <b>Bariu Gjon</b> vor dem Südtor von Kruja.</p>`,[{t:'Ziegen?!',c:'pri',f:()=>{lockPointer()}}])},2600)})}));return}
+  if(q===7||q===8){D(`${sq('Mos ki frikë!','Hab keine Angst!')}<p>${esc((skTarget()||{}).txt||'')}</p>`,'Okay');return}
+  if(q===9){T.q=10;G.helm=1;G.hut=2;if(stCh()===17)G.st=18;give(290,3);give(209,4);P.stars+=12;hutTick();setStoryGoal();sfx('win');blog('story','Zeitreise Skënderbeu geschafft');
+   D(`${sq('Fituam! Ti je hero!','Wir haben gewonnen! Du bist ein Held!')}<p>Der Winter kommt, und das große Heer zieht ab. <b>Kruja ist frei!</b></p>${dFact('krieg50')}<p>Skënderbeu schenkt dir einen <b>Helm mit Ziegenkopf</b> – genau wie seinen! Du trägst ihn jetzt. Dazu 4 Diamanten, 3 Zeitstaub und 12 Sterne. Im <b>Profil</b> kannst du Helm und Plis auf- und absetzen.</p>${dFact('helm')}${dFact('freiheit')}${sq('Lirinë nuk jua solla unë, por e gjeta këtu, midis jush.','Die Freiheit habe ich euch nicht gebracht. Ich habe sie hier bei euch gefunden.')}`,'Juhu!');return}
+  D(`${sq('Faleminderit, miku im!','Danke, mein Freund!')}<p>Kruja wird dich nie vergessen. Wenn du die Burg noch einmal verteidigen willst, sprich mit Vrana Konti.</p>${dFact('vier')}`,'Tschüss');return}
+ if(pr==='sk_mam'){
+  if(q<2){D(`${sq('Mirëdita!','Guten Tag!')}<p>Ich bin <b>Mamica</b>. Mein Bruder wartet im großen Saal auf dich.</p>`,'Okay');return}
+  if(q===2&&!T.mam){T.mam=1;D(`${sq('Flamuri ynë është i kuq.','Unsere Fahne ist rot.')}<p>Der Stoff ist noch weiß. Aus <b>Mohnblumen</b> mache ich rote Farbe. Sie wachsen draußen auf der Wiese vor der Burg.</p>${sq('Më sill pesë lule të kuqe, të lutem!','Bring mir fünf rote Blumen, bitte!')}`,'Ich pflücke sie!');return}
+  if(q===2){if(PFL()<5&&!creativeMode()){D(`${sq('Ende jo.','Noch nicht.')}<p>Du hast <b>${PFL()} von 5</b> Mohnblumen. Sie wachsen draußen vor der Burg.</p>`,'Okay');return}
+   sqQuiz(TT,`${esc('Danke! Jetzt nähe ich den schwarzen Adler.')}<br>Mamica fragt: „Sa krerë ka shqiponja?“ – Wie viele Köpfe hat der Adler?`,'dy – zwei',['një – einen','tre – drei'],ok=>{if(!ok){D('<p>Der Adler schaut nach links <b>und</b> nach rechts. Er hat also … zwei Köpfe: <b>dy</b>!</p>','Nochmal',again);return}if(!creativeMode())takeItem(74,5);T.q=3;drawHot();D(`${sq('Gati! Ja flamuri!','Fertig! Hier ist die Fahne!')}<p>Bring sie ganz nach oben auf den <b>Wachturm</b>. Innen ist eine Treppe, die sich im Kreis dreht.</p>${dFact('fahne')}`,'Zum Turm!')});return}
+  D(`${sq('Sa bukur valëvitet!','Wie schön sie weht!')}<p>${q===3?'Bring die Fahne auf den Wachturm!':'Danke für deine Hilfe!'}</p>`,'Tschüss');return}
+ if(pr==='sk_gjon'){
+  if(q<7){D(`${sq('Tung! Këto janë dhitë e mia.','Hallo! Das sind meine Ziegen.')}<p>Meine Ziegen klettern überall herum – sogar nachts!</p>`,'Tschüss');return}
+  if(q===7&&!T.gj){T.gj=1;T.goats=0;D(`${sq('Skënderbeu ka një plan!','Skënderbeu hat einen Plan!')}<p>Pssst! Heute Nacht binden wir den Ziegen <b>Kerzen</b> an die Hörner. Dann sieht das Heer lauter Lichter am Berg und denkt: Da kommen tausende Krieger!</p><p>Meine <b>5 Ziegen</b> stehen am Hang im Osten und Süden. Geh ganz nah zu ihnen, dann leuchten ihre Kerzen.</p>`,'🕯️ Los!');return}
+  if(q===7&&goatN()<5){D(`${sq('Ndize dritën!','Mach das Licht an!')}<p>Es leuchten schon <b>${goatN()} von 5</b> Ziegen. Folge dem Pfeil!</p>`,'Okay');return}
+  if(q===7){sqQuiz(TT,'Gjon lacht: „Das hat geklappt!“ Weißt du noch: Was heißt „dhia“?','die Ziege',skWrong('die Ziege'),ok=>{if(!ok){D('<p>„Dhia“ ist das Tier mit den Hörnern: <b>die Ziege</b>. 🐐</p>','Nochmal',again);return}T.q=8;T.kraft=1;D(`${sq('Shiko! Po ikin!','Schau! Sie laufen weg!')}<p>Im Lager haben alle Angst bekommen. Viele laufen weg! Jetzt wird es hell. Nur die <b>Katapulte</b> und die <b>Riesen-Kanone</b> stehen noch da.</p>${dFact('ziegen')}<p>🦅 Du bekommst die <b>Kraft des Adlers</b>: In Kruja wirst du beim Fliegen nicht müde und dein Blast ist golden. Geh zu <b>Vrana Konti</b> am Tor!</p>`,'Zum Tor!')});return}
+  D(`${sq('Mëëë!','Mäh!')}<p>Die Ziegen sind jetzt berühmt. 🐐</p>`,'Tschüss');return}
+ // die drei Fürsten: Brief lesen, rechnen, Laute erkennen
+ const b=T.br=T.br||{};if(q<5){D(`${sq('Tungjatjeta!','Hallo!')}<p>Ich bin <b>${esc(who.n)}</b>. Komm wieder, wenn du etwas für mich hast.</p>`,'Okay');return}
+ if(b[pr]||q>5){D(`${sq('Të dhashë besën!','Ich habe dir mein Wort gegeben!')}<p>${q===6?'Hör gut zu, was Skënderbeu sagt!':q>6?'Der Bund hält zusammen!':'Ich komme nach Lezha.'}</p>`,'Okay');return}
+ const win=()=>{b[pr]=1;const n=Object.keys(b).length;P.stars++;if(n>=3)T.q=6;D(`${sq('Të jap besën! Do të vij.','Ich gebe dir mein Wort! Ich werde kommen.')}<p>${n>=3?'Alle drei Fürsten kommen! Das Treffen ist in der Stadt <b>Lezha</b>. Skënderbeu wartet dort schon.':`Du hast <b>${n} von 3</b> Fürsten überzeugt.`}</p>`,n>=3?'Nach Lezha!':'Weiter!')};
+ const ask=(h,ql,r,w,hint)=>D(`${sq('Kam një letër për ty.','Ich habe einen Brief für dich. (Das sagst du.)')}${h}`,'Weiter',()=>sqQuiz(TT,ql,r,w,ok=>ok?win():D(`<p>${hint}</p>`,'Nochmal',again)));
+ if(pr==='sk_top'){const L=pick([['Komm am 2. März nach Lezha. Komm mit deinem Schiff. Bring Brot für alle mit.','Was soll Andrea mitbringen?','Brot',['Fische','Holz']],['Lieber Andrea, wir brauchen dich. Das Treffen ist in Lezha. Es beginnt am Morgen.','Wann beginnt das Treffen?','am Morgen',['am Abend','in der Nacht']],['Lieber Freund, komm mit dem Schiff nach Lezha. Dein Pferd bleibt zu Hause.','Womit soll Andrea kommen?','mit dem Schiff',['mit dem Pferd','zu Fuß']]]);
+  ask(`<p>Meine Augen sind schlecht. <b>Lies mir den Brief vor!</b></p><p class="brief">✉️ ${L[0]}</p>`,`✉️ „${L[0]}“<br><b>${L[1]}</b>`,L[2],L[3],'Lies den Brief noch einmal ganz in Ruhe.');return}
+ if(pr==='sk_ari'){const[x,y]=skAdd(),s=x+y;ask(`<p>Ich will helfen! Ich schicke <b>${x} Reiter</b> und <b>${y} Bogenschützen</b>. Aber wie viele Betten brauchen wir dann?</p>`,`${x} Reiter und ${y} Bogenschützen: Wie viele Betten?<br><b>${x} + ${y} = ?</b>`,String(s),shuffle([s+1,s-1,s+2,s+10,s-2].filter(v=>v>0)).slice(0,2).map(String),`Rechne nochmal: ${x} + ${y}. Du kannst die Finger nehmen.`);return}
+ const Z=pick([['Z__ge 🐐','ie',['ei','i']],['Fr__nd 🤝','eu',['ei','au']],['__iff ⛵','Sch',['Ch','S']],['Li__t 💡','ch',['sch','k']],['__wert ⚔️','Sch',['Ch','Z']],['B__me 🌳','äu',['eu','au']],['Br__f ✉️','ie',['ei','i']]]);
+ ask('<p>Der Regen hat auf den Brief getropft. Bei einem Wort <b>fehlt ein Laut</b>. Welcher ist es?</p>',`Was fehlt?<br><b style="font-size:1.5em">${Z[0]}</b>`,Z[1],Z[2],`Sprich das Wort laut und langsam: <b>${Z[0].replace('__',Z[1])}</b>. Hörst du das <b>${Z[1]}</b>?`)}
+
+// ---------- Die Verteidigung von Kruja ----------
+// Jeder Held hat seine eigenen Maschinen, der Schaden wird ausgetauscht. So kämpfen alle zusammen, auch wenn einer weggeht.
+let SG=null,SGL=-99;const SGE=[[-82,-28],[-94,2],[-82,30],[-108,0]],SGN=['Katapult','Katapult','Katapult','Riesen-Kanone'];DEATH.Kanone='wurde von einer Steinkugel umgeworfen';
+function mkKata(){const g=new THREE.Group(),W1=0x7a5230,W2=0x5a3a1e;mbox(1.9,.3,3.2,W1,0,.55,0,g);for(const s of[-1,1]){mbox(.25,2.1,.3,W2,s*.8,1.6,.2,g);for(const z of[-1.1,1.1]){mbox(.2,.9,.9,W2,s*1.05,.45,z,g);mbox(.24,.3,.3,0x9a9a9a,s*1.08,.45,z,g)}}mbox(1.9,.22,.3,W2,0,2.6,.2,g);const a=pivot(g,0,1.3,.2);mbox(.24,.24,3.4,W1,0,0,-1.1,a);mbox(.8,.3,.8,W2,0,.15,-2.6,a);mbox(.5,.5,.5,0x8a8a8a,0,.5,-2.6,a);g.userData={arm:a};return g}
+function mkKanone(){const g=new THREE.Group(),B1=0x8a6a2a,W1=0x5a3a1e;const b=pivot(g,0,1.9,0);mbox(1.7,1.7,4.6,B1,0,0,.6,b);mbox(2,2,.5,0x6a4e1c,0,0,2.9,b);mbox(2,2,.4,0x6a4e1c,0,0,.4,b);mbox(1.2,1.2,.12,0x101010,0,0,3.12,b);mbox(1.9,1.9,.5,0x6a4e1c,0,0,-1.8,b);b.rotation.x=-.16;for(const s of[-1,1]){mbox(.5,1.5,4.2,W1,s*1.2,.8,0,g);for(const z of[-1.3,1.3])mbox(.3,1.7,1.7,0x3a2612,s*1.6,.85,z,g)}for(let i=0;i<5;i++)mbox(.6,.6,.6,0x8a8a8a,2.6+(i%2)*.65,.3+(i>3?.6:0),-1+(i%3)*.7,g);const tg=tagSprite('Riesen-Kanone','💥');tg.position.y=4.6;g.add(tg);g.scale.setScalar(1.25);g.userData={barrel:b};return g}
+const sgAI=(m,dt)=>{if(!SG||SG.m[m.sgi]!==m){removeMob(m);return true}const i=m.sgi,big=i===3,u=m.g.userData;m.hurt=Math.max(0,m.hurt-dt);m.x=SGE[i][0]+.5;m.z=SGE[i][1]+.5;m.vx=m.vz=m.vy=0;
+ const lock=big&&SG.hp.slice(0,3).some(h=>h>0),em=lock?0x101820:SG.q&&big?0x1a5acc:m.hurt>.2?0x882200:-1;if(m.em!==em){if(!m.eb)m.eb=m.mats.map(q=>q.emissive?q.emissive.getHex():0);m.em=em;m.mats.forEach((q,j)=>{if(q.emissive)q.emissive.setHex(em<0?m.eb[j]:em)})}
+ const near=P.alive&&!coBusy()&&Math.hypot(P.x-m.x,P.z-m.z)<72,tx=near?P.x:-37,ty=near?P.y+.9:KVH+4,tz=near?P.z:m.aim||0;m.yaw=Math.atan2(tx-m.x,tz-m.z);m.g.rotation.y+=Math.atan2(Math.sin(m.yaw-m.g.rotation.y),Math.cos(m.yaw-m.g.rotation.y))*Math.min(1,dt*2);m.cd-=dt;
+ if(u.arm){const c=m.shot>0?1:0;m.shot=Math.max(0,(m.shot||0)-dt);u.arm.rotation.x+=((c?-1.15:.28)-u.arm.rotation.x)*Math.min(1,dt*(c?16:1.6))}else if(u.barrel){m.shot=Math.max(0,(m.shot||0)-dt);u.barrel.position.z=-m.shot*1.4}
+ if(!lock&&!SG.q&&m.cd<=0){const n=SG.n;m.cd=(big?3.1:6.4)*(SG.hard?.72:1)*(near?1:1.5)*(.85+Math.random()*.4);m.shot=.5;m.aim=(Math.random()-.5)*26;const y0=m.y+(big?2.8:3.4),dx=tx-m.x,dy=ty-y0,dz=tz-m.z,l=Math.hypot(dx,dy,dz)||1,v=big?18:13.5,t=l/v;fireball(m.x+dx/l*2.4,y0,m.z+dz/l*2.4,dx/t,dy/t+.75*t,dz/t);sfx(big?'boom':'blast');if(big)burst(m.x+dx/l*4,y0,m.z+dz/l*4,0xdddddd,16,4,1,-.5)}
+ m.g.position.set(m.x,m.y,m.z);return true};
+Object.assign(MOBDEF,{katapult:{n:'Katapult',hp:240,dmg:0,spd:0,w:1.5,h:2.8,boss:1,build:mkKata,ai:sgAI},kanone:{n:'Riesen-Kanone',hp:760,dmg:0,spd:0,w:2.2,h:3.6,boss:1,build:mkKanone,ai:sgAI}});
+let TEN=null;
+function sgTents(on){if(!on){if(TEN){scene.remove(TEN);TEN=null}return}if(TEN)return;TEN=new THREE.Group();const C=[0xe8e0d0,0xd8c8a0,0xc8d0b8];[[-100,-24],[-108,-14],[-100,18],[-112,14],[-104,34],[-96,-40],[-112,-34],[-92,42],[-114,28],[-90,-16],[-90,18]].forEach(([x,z],i)=>{const t=new THREE.Mesh(new THREE.ConeGeometry(2.7,3.4,8),new THREE.MeshLambertMaterial({color:C[i%3]}));t.position.set(x,kHt(x,z)+2.7,z);TEN.add(t);const w=new THREE.Mesh(new THREE.CylinderGeometry(2.5,2.6,1.2,8),new THREE.MeshLambertMaterial({color:0xb8a888}));w.position.set(x,kHt(x,z)+1.5,z);TEN.add(w)});scene.add(TEN)}
+const sgMx=(i,h)=>MOBDEF[i<3?'katapult':'kanone'].hp*(h?1.7:1);
+function sgStart(o){if(SG||DIM!==5)return;SG={hp:[1,1,1,1],m:[],hard:o.hard?1:0,help:o.help?1:0,n:1,q:0,tx:0,gates:[.66,.33],fr:new Map(),mine:0};sgMobs();sfx('roar');document.body.classList.add('sgon');skKey='';skGoal(true);
+ if(!o.help){toast('⚔️ Verteidige Kruja! Zerstöre die 3 Katapulte mit deinem Blast!');speak('Verteidige Kruja! Zerstöre zuerst die drei Katapulte.',{force:1})}blog('koop','Verteidigung von Kruja'+(o.help?' (hilft)':''))}
+function sgMobs(){for(let i=0;i<4;i++){if(SG.hp[i]<=0)continue;const m=SG.m[i];if(m&&MOBS.includes(m))continue;const[x,z]=SGE[i];if(!CH.get(ck(x>>4,z>>4)))continue;const n=spawnMob(i<3?'katapult':'kanone',x+.5,kHt(x,z)+1,z+.5);n.sgi=i;n.max=sgMx(i,SG.hard);n.hp=n.max*SG.hp[i];n.cd=3+i*2;SG.m[i]=n}}
+function sgStop(){if(!SG)return;const L=SG.m;SG=null;SGL=coNow();for(const m of L)if(m&&MOBS.includes(m))removeMob(m);document.body.classList.remove('sgon');sgBar();skKey='';skGoal(true)}
+{const _am=attackMob;attackMob=function(m,dmg,dx,dz,o){return m&&(m.kind==='katapult'||m.kind==='kanone')?sgHit(m,dmg):_am(m,dmg,dx,dz,o)}}
+function sgHit(m,dmg){if(!SG||SG.m[m.sgi]!==m||m.hp<=0)return false;const i=m.sgi;if(i===3&&SG.hp.slice(0,3).some(h=>h>0)){if(coNow()-CO.msg>2.5){CO.msg=coNow();toast('🛡️ Die Riesen-Kanone ist noch geschützt! Erst die 3 Katapulte.')}return false}if(SG.q)return false;
+ SG.mine=1;m.hurt=.4;sfx('hit');burst(m.x,m.y+2,m.z,0x9a6a3a,10,4,.7,8);sgSet(i,SG.hp[i]-dmg/(1+.25*(SG.n-1))/m.max);if(SG)SG.tx=Math.min(SG.tx,.12);return true}
+function sgSet(i,f){if(!SG||SG.hp[i]<=0)return;const b=SG.hp[i],m=SG.m[i];f=Math.max(0,f);SG.hp[i]=f;if(m)m.hp=f*m.max;
+ if(f<=0){if(m){burst(m.x,m.y+1.5,m.z,0xff8a20,40,7,1,6);burst(m.x,m.y+1.5,m.z,0x6a4a2a,30,6,1.2,9);for(let k=0;k<4;k++)smokePuff(m.x,m.y+2,m.z);if(MOBS.includes(m))removeMob(m)}sfx('boom');const L=SG.hp.slice(0,3).filter(h=>h>0).length;if(i===3||SG.hp.every(h=>h<=0)){sgWin();return}toast(L?`💥 Katapult zerstört! Noch ${L}.`:'💥 Alle Katapulte sind kaputt! Jetzt die Riesen-Kanone!');if(!L)speak('Jetzt die Riesen-Kanone!',{force:1});sgBar();return}
+ if(i===3&&SG.gates.length&&f<=SG.gates[0]&&b>SG.gates[0]){SG.gates.shift();sgAsk()}}
+function sgAsk(){const S=SG;S.q=1;const t0=coNow(),go=()=>{if(SG!==S)return;if(coBusy()||ui||chatOpen){if(coNow()-t0<30)setTimeout(go,300);else S.q=0;return}const w=pick(SALB);sqQuiz('🛡️ Die Kanone hat einen Schutz!',`Löse die Aufgabe, dann bricht er! Was heißt „<b>${esc(w[0])}</b>“?`,w[1],skWrong(w[1]),ok=>{if(SG!==S)return;S.q=0;const m=S.m[3];if(ok){toast('💥 Richtig! Der Schutz ist kaputt – greif an!');sfx('boom');if(m)m.cd=5}else{toast(`Fast! „${w[0]}“ heißt „${w[1]}“. Die Kanone wird ein bisschen repariert.`);if(S.hp[3]>0){S.hp[3]=Math.min(1,S.hp[3]+.08);if(m)m.hp=S.hp[3]*m.max}}lockPointer()})};go()}
+function sgWin(){const S=SG,T=SK(),q=T.q|0,fr=[...S.fr].filter(([,t])=>coNow()-t<10).map(([k])=>remotes.get(k)).filter(Boolean);sgSend(1);sgStop();SNOW=40;sfx('win');blog('story','Kruja verteidigt'+(fr.length?' mit '+fr.map(r=>r.nm).join(', '):''));let team='';
+ if(fr.length){P.stars+=3;for(const r of fr)if(r.uid)frAdd(r.uid,3);G.team=(G.team|0)+1;team=`<p class="conote">👫 <b>Team-Sieg mit ${esc(fr.map(r=>r.nm).join(' und '))}!</b> +3 Sterne und 💛 Freundschaft</p>`}
+ let h,b='Juhu!';if(q===8){T.q=9;b='Zu Skënderbeu!';h=`${sq('Fituam!','Wir haben gewonnen!')}<p>Alle Katapulte und die Riesen-Kanone sind kaputt! Schau, es fängt an zu <b>schneien</b>. Der Winter kommt, und das Heer zieht ab.</p>${sq('Po vjen dimri.','Der Winter kommt.')}${dFact('kanone')}<p>Geh zu <b>Skënderbeu</b> in den großen Saal!</p>`}
+ else if(q>8){P.stars+=5;if(S.hard){give(209,4);give(278,2)}h=`${sq('Fituam përsëri!','Wieder gewonnen!')}<p>Kruja ist sicher. Du bekommst 5 Sterne${S.hard?', 4 Diamanten und 2 goldene Äpfel':''}.</p>`}
+ else{give(209,1);h=`<p>Du hast geholfen, <b>Kruja</b> zu verteidigen! Du bekommst einen Diamanten. In deiner eigenen Geschichte wartet dieser Kampf noch auf dich.</p>`}
+ saveGame(false);skGoal(true);setTimeout(()=>dlg('🏰 Kruja ist gerettet!',h+team,[{t:b,c:'pri',f:()=>{skGoal();saveGame(false);lockPointer()}}]),1300)}
+function sgSend(x){if(room&&SG)net('sg',{w:SEED,k:SG.hard,x:x?1:0,h:SG.hp.map(v=>+v.toFixed(3))})}
+function sgIn(from,d){if(d.w!==SEED||!Array.isArray(d.h)||d.h.length!==4||DIM!==5||loading||!P.alive)return;const r=remotes.get(from);
+ if(!SG){if(d.x||coNow()-SGL<8||Math.hypot(P.x+60,P.z)>150)return;sgStart({help:1,hard:d.k});toast(`⚔️ Du verteidigst Kruja zusammen mit ${r?r.nm:'deinem Freund'}!`)}
+ if(!SG.fr.has(from)&&SG.mine)toast(`👫 ${r?r.nm:'Dein Freund'} hilft dir!`);SG.fr.set(from,coNow());for(let i=0;i<4&&SG;i++){const f=clamp(+d.h[i]||0,0,1);if(f<SG.hp[i]-.002)sgSet(i,f)}}
+{const _wr=wireRoom;wireRoom=function(r,label){_wr(r,label);r.on('sg',m=>{if(m.sameTab||!m.data)return;try{sgIn(m.peer,m.data)}catch(e){blog('err','Kruja: '+e.message)}})}}
+function sgTick(dt){sgTents(DIM===5&&(SG||(SK().q>=7&&SK().q<=8)));if(!SG)return;if(DIM!==5||Math.hypot(P.x+90,P.z)>190){sgStop();return}sgMobs();SG.n=1+[...SG.fr].filter(([k,t])=>coNow()-t<6&&remotes.has(k)).length;SG.tx-=dt;if(SG.tx<=0){SG.tx=others?1:3;sgSend()}sgBar()}
+function sgBar(){let el=$('sgbar');if(!el){el=document.createElement('div');el.id='sgbar';el.innerHTML='<b></b><span><i></i></span>';document.body.appendChild(el)}if(!SG){if(el.style.display!=='none')el.style.display='none';return}el.style.display='';const L=SG.hp.slice(0,3).filter(h=>h>0),t=(L.length?`🪨 Katapulte: noch ${L.length}`:'💥 Riesen-Kanone')+(SG.n>1?' · 👫 '+SG.n:'')+(SG.q?' · 🛡️':''),b=el.querySelector('b');if(b.textContent!==t)b.textContent=t;el.querySelector('i').style.width=(L.length?L.reduce((a,c)=>a+c,0)/3:SG.hp[3])*100+'%'}
+
+// ---------- Takt ----------
+{const _bc=blastCol;blastCol=function(){return DIM===5&&SK().kraft?0xffc83a:_bc()}}
+let skL=performance.now(),skE=0;
+(function skFrame(){requestAnimationFrame(skFrame);const n=performance.now(),dt=Math.min(.1,(n-skL)/1000);skL=n;if(!started)return;try{if(DIM===5){skSky(dt);const T=SK();if(playing&&!loading&&T.q===3&&!T.up&&!coBusy()&&Math.hypot(P.x-TOW.x-.5,P.z-TOW.z-.5)<4&&P.y>TOWY+.5&&P.y<TOWY+7){T.up=.01;toast('🦅 Du ziehst die Fahne hoch …');sfx('magic')}if(T.kraft)P.ki=Math.max(P.ki,kiMax()*.6)}flagTick(dt);
+  skT-=dt;if(skT<=0){skT=.4;skPeople();goatTick();sgTick(.4);if(DIM===5&&playing)skGoal();
+   if(stCh()===17&&(SK().q|0)>=10&&DIM===0){G.st=18;setStoryGoal()}
+   if(stCh()===17&&!G.skBrief&&DIM===0&&playing&&!loading&&!coBusy()&&!ui&&!chatOpen&&!DRG&&!CO.act&&!CO.from&&![...CO.f.values()].some(q=>coFresh(q,9000))&&(SK().q|0)<1){G.skBrief=1;setStoryGoal();dlg('📖 Kapitel 18: Skënderbeu',`<p>Ein Brief von <b>Professor Arbër</b> ⏳:</p><p>„Die Zeitmaschine schafft jetzt eine neue Reise: ins Jahr <b>1443</b>, zur <b>Burg von Kruja</b>. Dort lebt <b>Skënderbeu</b>, der größte Held der Albaner. Er braucht dich! Benutze die Zeitmaschine und wähle Skënderbeu.“</p>`,[{t:'Los geht\'s!',c:'pri'}])}}}
+ catch(e){if(coNow()-skE>10){skE=coNow();blog('err','Kruja: '+e.message);console.warn('kruja',e)}}})();
+{const _ce=clearEntities;clearEntities=function(){SMOB.clear();ZMOB.clear();_ce()}}
+
+// ---------- Eltern-Bereich, Erfolge ----------
+{const _ph=parentHTML;parentHTML=function(){const h=_ph();return parentOK?h.replace(/<\/p><\/div>$/,' <button class="bt" data-l="p:skend">⚔️ Skënderbeu freischalten</button></p></div>'):h}
+ const _ps=parentSet;parentSet=function(k){if(k==='skend'){G.skFree=1;if(!countItem(289))give(289,1);give(290,2);saveGame(false);blog('eltern','Skënderbeu freigeschaltet');toast('⚔️ Freigeschaltet! Nimm die Zeitmaschine in die Hand, benutze sie und wähle Skënderbeu.');return}return _ps(k)}}
+ACH.push(['🦅','Fahnenträger','Hisse die Fahne auf dem Wachturm von Kruja.',()=>!!(G.sk&&G.sk.q>=4)]);
+ACH.push(['🏰','Held von Kruja','Verteidige mit Skënderbeu die Burg von Kruja.',()=>!!(G.sk&&G.sk.q>=10)]);
+// Spielstand aus der Vergangenheit: beim Start wurden die ersten Stücke noch ohne diese Datei gebaut – neu bauen
+if(DIM>=4){const d=DIM;setDim(0);setDim(d);dimVis()}
 
 </script>
 <style>
@@ -5439,6 +5814,22 @@ body.touch #goal{top:calc(max(8px,env(safe-area-inset-top)) + 50px)}
 .bagcols{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}.bcol{width:40px;height:40px;border-radius:50%;border:3px solid rgba(255,255,255,.5);cursor:pointer}.bcol.on{border-color:#fff;box-shadow:0 0 0 3px #1e6fd9}
 #bagNm{width:100%;font:800 18px Nunito,sans-serif;padding:8px 10px;border-radius:10px;border:2px solid #6a5aa0;background:#fff;color:#2a2440}
 .phint{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:4px 0}.pgrid{display:inline-flex;flex-direction:column;font-size:22px;line-height:1.05;letter-spacing:-2px}.pleg{font-size:14px;margin:0;line-height:1.5}
+
+/* v13 */
+.sbtn .ls{display:none}body.touch .sbtn .lt{display:none}body.touch .sbtn .ls{display:inline}
+body.touch #tl{max-width:calc(100vw - 316px);flex-wrap:nowrap}body.touch #tl .sbtn{flex:0 0 auto;white-space:nowrap}
+body.touch #info{position:fixed;left:max(8px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + 46px);max-width:27vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;padding:4px 9px}
+body.touch #fx{flex-direction:row;flex-wrap:wrap;max-width:27vw;top:calc(max(8px,env(safe-area-inset-top)) + 74px)}body.touch #fx span{font-size:12px;padding:1px 6px}
+body.touch #goal{max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:800px){body.touch .sbtn .lb{display:none}body.touch .sbtn{padding:8px 10px}body.touch #tl{gap:5px}body.touch #side{gap:5px!important}body.touch #side .btn{min-width:52px;padding:0 7px;font-size:12px}}
+#sgbar{position:fixed;left:50%;transform:translateX(-50%);top:max(46px,calc(env(safe-area-inset-top) + 40px));width:min(420px,70vw);text-align:center;font-weight:800;font-size:14px;text-shadow:0 1px 2px #000;pointer-events:none;z-index:3;color:#fff}
+#sgbar span{display:block;height:12px;border-radius:6px;background:rgba(0,0,0,.5);border:2px solid #000;overflow:hidden;margin-top:3px}#sgbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#c8202a,#ffb020)}
+body.touch #sgbar{top:calc(max(8px,env(safe-area-inset-top)) + 48px);width:min(420px,40vw);white-space:nowrap}body.sgon #goal{display:none!important}body.cine #sgbar{display:none!important}
+#yearfx{position:fixed;inset:0;z-index:9;pointer-events:none;opacity:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(60,14,18,.92),rgba(12,8,16,.97));color:#ffe9b8;text-align:center}
+#yearfx b{font:400 min(22vw,120px)/1 "Russo One",sans-serif;text-shadow:0 4px 0 #7a0e18}#yearfx span{font-weight:800;font-size:min(6vw,28px);margin-top:8px}
+#yearfx.on{animation:yfx 2.5s ease-out}@keyframes yfx{0%{opacity:0}15%,75%{opacity:1}100%{opacity:0}}
+.brief{background:#fff8e0;border:2px dashed #c9a04a;border-radius:10px;padding:10px 12px;font-size:1.15em;line-height:1.5}
+#prof [data-hut][disabled]{opacity:.45}
 </style>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});</script>
 </body></html>
