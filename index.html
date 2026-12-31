@@ -91,7 +91,7 @@ body.touch .hs{width:36px;height:36px}body.touch #handimg{right:170px;width:100p
 <div id="hurt"></div><div id="uw"></div><div id="fade"></div><div id="portov"></div><div id="flash"></div><div id="lbt"></div><div id="lbb"></div><div id="cinesub"></div>
 <div id="cross"></div>
 <img id="handimg" alt="">
-<div id="tl"><button class="sbtn" data-a="menu">Menü</button><button class="sbtn" data-a="save" aria-label="Speichern"><span class="lt">Speichern</span><span class="ls">💾</span></button><button class="sbtn" data-a="full" id="fullB">⛶</button><button class="sbtn hb" data-a="map" id="mapB" style="display:none">🗺️<span class="lb"> Karte</span></button><button class="sbtn hb" data-a="drache" id="drB" style="display:none">🥚</button><button class="sbtn hb" data-a="chat" id="chatB" style="display:none">💬<span class="lb"> Chat</span><b id="chatN" style="display:none"></b></button><div id="info">Blockhelden</div></div>
+<div id="tl"><button class="sbtn" data-a="menu">Menü</button><button class="sbtn" data-a="save" aria-label="Speichern"><span class="svL">Speichern</span><span class="svS">💾</span></button><button class="sbtn" data-a="full" id="fullB">⛶</button><button class="sbtn hb" data-a="map" id="mapB" style="display:none">🗺️<span class="btL"> Karte</span></button><button class="sbtn hb" data-a="drache" id="drB" style="display:none">🥚</button><button class="sbtn hb" data-a="chat" id="chatB" style="display:none">💬<span class="btL"> Chat</span><b id="chatN" style="display:none"></b></button><div id="info">Blockhelden</div></div>
 <div id="comp" style="display:none"><span id="compa">↑</span><span id="compt"></span></div>
 <div id="boss" class="hide"><span id="bossn">Lavadrache</span><div class="bb"><span id="bossf"></span></div></div>
 <div id="toast"></div><div id="kt" class="hide"></div><div id="goal" class="hide"></div><div id="place"></div><div id="feed"></div><div id="fx"></div><div id="chg"></div>
@@ -290,7 +290,7 @@ h1{font:400 clamp(40px,9vw,68px)/1.05 "Russo One",sans-serif;margin:0 0 4px;colo
 <div class="mrow"><button class="bt" id="saveB">Jetzt speichern</button><button class="bt" id="cloudB" style="display:none">Neueren Cloud-Spielstand laden</button><button class="bt" id="eday" style="display:none">☀️ Ewiger Tag</button><button class="bt" id="redrawB">🔄 Welt neu zeichnen</button><button class="bt" id="lostB" style="display:none">📦 Fundbüro</button><button class="bt" id="homeB" style="display:none">🏠 Nach Hause</button></div>
 <div class="mrow"><button class="bt" id="expB">⬇️ Spielstand als Datei sichern</button><button class="bt" id="impB">⬆️ Spielstand-Datei laden</button><input type="file" id="impF" accept=".json,application/json" hidden></div>
 <p class="note" id="savest">Noch nicht gespeichert</p>
-<p class="note vlab">Blockhelden Version 13 · 25.12.2026</p>
+<p class="note vlab">Blockhelden Version 13.1 · 31.12.2026</p>
 <details class="set"><summary>Einstellungen</summary>
 <div class="opts">
  <div class="opt"><span>Spielmodus</span><div class="seg"><button data-o="mode:surv">Überleben</button><button data-o="mode:crea">Kreativ</button></div></div>
@@ -5048,7 +5048,7 @@ ACH.push(['🎓','Lern-Level 25','Bestehe viele Prüfungen bei Lehrerin Lena.',(
 // und schicken ihre Treffer zum Chef. Geht der Chef weg oder fällt er um, übernimmt ein Freund. Allein bleibt alles wie vorher.
 // Nachrichten im Raum: bs = Stand (4–5× pro Sekunde), bh = Treffer, bf = Feuerball, bq = Schild-Antwort, br = Schild-Ergebnis,
 //                      bo = Übergabe an den nächsten Chef, be = Kampf vorbei (w:1 gewonnen, w:0 weg).
-const BHV='13';
+const BHV='13.1';
 const CO={f:new Map(),done:new Set(),hide:new Set(),hits:new Map(),tx:0,ht:0,bt:0,act:null,kAsk:0,msg:0,seenTr:{}};
 const CO_R=110,CO_FAR=150,KUL_R=70,KA={x:0,z:-150};
 const coNow=()=>performance.now()/1000;
@@ -5816,12 +5816,12 @@ body.touch #goal{top:calc(max(8px,env(safe-area-inset-top)) + 50px)}
 .phint{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:4px 0}.pgrid{display:inline-flex;flex-direction:column;font-size:22px;line-height:1.05;letter-spacing:-2px}.pleg{font-size:14px;margin:0;line-height:1.5}
 
 /* v13 */
-.sbtn .ls{display:none}body.touch .sbtn .lt{display:none}body.touch .sbtn .ls{display:inline}
+.sbtn .svS{display:none}body.touch .sbtn .svL{display:none}body.touch .sbtn .svS{display:inline}
 body.touch #tl{max-width:calc(100vw - 316px);flex-wrap:nowrap}body.touch #tl .sbtn{flex:0 0 auto;white-space:nowrap}
 body.touch #info{position:fixed;left:max(8px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + 46px);max-width:27vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;padding:4px 9px}
 body.touch #fx{flex-direction:row;flex-wrap:wrap;max-width:27vw;top:calc(max(8px,env(safe-area-inset-top)) + 74px)}body.touch #fx span{font-size:12px;padding:1px 6px}
 body.touch #goal{max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media (max-width:800px){body.touch .sbtn .lb{display:none}body.touch .sbtn{padding:8px 10px}body.touch #tl{gap:5px}body.touch #side{gap:5px!important}body.touch #side .btn{min-width:52px;padding:0 7px;font-size:12px}}
+@media (max-width:800px){body.touch .sbtn .btL{display:none}body.touch .sbtn{padding:8px 10px}body.touch #tl{gap:5px}body.touch #side{gap:5px!important}body.touch #side .btn{min-width:52px;padding:0 7px;font-size:12px}}
 #sgbar{position:fixed;left:50%;transform:translateX(-50%);top:max(46px,calc(env(safe-area-inset-top) + 40px));width:min(420px,70vw);text-align:center;font-weight:800;font-size:14px;text-shadow:0 1px 2px #000;pointer-events:none;z-index:3;color:#fff}
 #sgbar span{display:block;height:12px;border-radius:6px;background:rgba(0,0,0,.5);border:2px solid #000;overflow:hidden;margin-top:3px}#sgbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#c8202a,#ffb020)}
 body.touch #sgbar{top:calc(max(8px,env(safe-area-inset-top)) + 48px);width:min(420px,40vw);white-space:nowrap}body.sgon #goal{display:none!important}body.cine #sgbar{display:none!important}
