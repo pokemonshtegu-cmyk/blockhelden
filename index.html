@@ -290,7 +290,7 @@ h1{font:400 clamp(40px,9vw,68px)/1.05 "Russo One",sans-serif;margin:0 0 4px;colo
 <div class="mrow"><button class="bt" id="saveB">Jetzt speichern</button><button class="bt" id="cloudB" style="display:none">Neueren Cloud-Spielstand laden</button><button class="bt" id="eday" style="display:none">☀️ Ewiger Tag</button><button class="bt" id="redrawB">🔄 Welt neu zeichnen</button><button class="bt" id="lostB" style="display:none">📦 Fundbüro</button><button class="bt" id="homeB" style="display:none">🏠 Nach Hause</button></div>
 <div class="mrow"><button class="bt" id="expB">⬇️ Spielstand als Datei sichern</button><button class="bt" id="impB">⬆️ Spielstand-Datei laden</button><input type="file" id="impF" accept=".json,application/json" hidden></div>
 <p class="note" id="savest">Noch nicht gespeichert</p>
-<p class="note vlab">Blockhelden 2.0 (Version 20) · 1.1.2027</p>
+<p class="note vlab">Blockhelden 2.0.1 (Version 20.1) · 1.1.2027</p>
 <details class="set"><summary>Einstellungen</summary>
 <div class="opts">
  <div class="opt"><span>Spielmodus</span><div class="seg"><button data-o="mode:surv">Überleben</button><button data-o="mode:crea">Kreativ</button></div></div>
@@ -5108,7 +5108,7 @@ ACH.push(['🎓','Lern-Level 25','Bestehe viele Prüfungen bei Lehrerin Lena.',(
 // und schicken ihre Treffer zum Chef. Geht der Chef weg oder fällt er um, übernimmt ein Freund. Allein bleibt alles wie vorher.
 // Nachrichten im Raum: bs = Stand (4–5× pro Sekunde), bh = Treffer, bf = Feuerball, bq = Schild-Antwort, br = Schild-Ergebnis,
 //                      bo = Übergabe an den nächsten Chef, be = Kampf vorbei (w:1 gewonnen, w:0 weg).
-const BHV='20';
+const BHV='20.1';
 const verName=v=>{const p=String(v).split('.'),n=+p[0];return n>=20?Math.floor(n/10)+'.'+n%10+(p[1]&&p[1]!=='0'?'.'+p[1]:''):String(v)}; // 20 heißt im Spiel „2.0“, 21 heißt „2.1“
 const CO={f:new Map(),done:new Set(),hide:new Set(),hits:new Map(),tx:0,ht:0,bt:0,act:null,kAsk:0,msg:0,seenTr:{}};
 const CO_R=110,CO_FAR=150,KUL_R=70,KA={x:0,z:-150};
@@ -5970,7 +5970,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-pw="petnm"
  const press=(el,tap,long)=>{let t=null,done=false;el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();done=false;t=setTimeout(()=>{done=true;long()},480)});const up=e=>{if(t){clearTimeout(t);t=null;if(!done&&e.type==='pointerup')tap()}};el.addEventListener('pointerup',up);el.addEventListener('pointerleave',up);el.addEventListener('pointercancel',up)};
  press(a,atkOpen,atkNext);press(p,petPower,petPick)})();
 addEventListener('keydown',e=>{if(!playing||e.repeat||(e.target&&e.target.tagName==='INPUT')||blocked())return;if(e.code==='KeyG')petPower();else if(e.code==='KeyH')atkNext();else if(e.code==='KeyZ'||e.code==='KeyY')petPick()});
-function petHud(){const el=$('petB'),k=petHere();if(!el)return;el.style.display=started&&anyPet()?'':'none';const t=k?petT(k):null,s=el.firstChild,e=t?t.e:'🐾';if(s.textContent!==e)s.textContent=e;const i=el.lastChild,c=PW.cd>0&&k?String(Math.ceil(PW.cd)):'';if(i.textContent!==c)i.textContent=c;el.classList.toggle('cool',!!c)}
+function petHud(){const el=$('petB'),k=petHere();if(!el)return;el.style.display=started&&anyPet()?'':'none';const t=k?petT(k):null,s=el.firstChild,e=t?t.e:'🐾';if(s.textContent!==e)s.textContent=e;const i=el.lastChild,c=PW.cd>0&&k?String(Math.ceil(PW.cd)):'';if(i.textContent!==c)i.textContent=c;el.classList.toggle('cool',!!c);el.classList.toggle('glow',!c&&typeof SBF!=='undefined'&&!!SBF&&!!SBF.seal&&!ZR)}
 
 // ---------- 5) Held nimmt alles mit, Takt ----------
 const K5=['petX','petN','atk','atkN','allAtk'];
@@ -6062,11 +6062,15 @@ function sbStart(i,o){o=o||{};if(SBF)return;const c=sbCenter(i,o.c),w=SBW[i],eas
 function sbStop(){const s=SBF;if(!s)return;SBF=null;sbL=coNow();if(MOBS.includes(s.m))removeMob(s.m);for(const m of MOBS.slice())if(m.kind==='schatten')removeMob(m);for(const t of TEL)scene.remove(t.m);TEL.length=0;if(ZR&&ZR.sb){const Z=ZR;clearInterval(Z.iv);ZR=null;$('zr').classList.add('hide');dlgOpen=false}document.body.classList.remove('sgon');sbBar()}
 // Tier-Schild: welches Tier ist dran? Beim Boss muss man den Tiernamen LESEN.
 function sbSeal(){const s=SBF;if(!s||s.sealN<=0)return;let k=s.w.pet;if(!k){const L=PETT.filter(t=>petUnlocked(t.k)&&t.k!==s.lastPet);if(!L.length){s.sealN=0;return}k=pick(L).k}s.seal=k;s.lastPet=k;s.sealN--;const t=petT(k);
- const txt=s.w.boss||!s.w.pet?`${s.w.boss?'Umbra lacht:':esc(s.w.n)+':'} „Diesen Schild bricht nur ein Tier: <b class="big">${klasse()>=2||sbRound()>1?esc(t.sq):esc(t.n)}</b>“`:`${s.w.sh}! ${s.w.how}`;sbMsg(txt,7);speak(txt.replace(/<[^>]+>/g,''));sbBar()}
-function sbMsg(h,sec){let el=$('sbmsg');if(!el){el=document.createElement('div');el.id='sbmsg';document.body.appendChild(el)}el.innerHTML=h;el.classList.add('on');clearTimeout(sbMsg.t);sbMsg.t=setTimeout(()=>el.classList.remove('on'),(sec||4)*1000)}
-function sbPet(k){const s=SBF;if(!s||!s.seal)return;if(Math.hypot(P.x-s.m.x,P.z-s.m.z)>20){toast('🐾 Geh näher heran!');return}if(k!==s.seal){sbMsg(s.w.boss||!s.w.pet?'❌ Das war das falsche Tier! Lies noch einmal genau.':`❌ ${petT(k).n} kann diesen Schild nicht brechen. ${s.w.how}`,4);return}
- s.seal=null;s.cd=Math.max(s.cd,2.5);burst(s.m.x,s.m.y+2,s.m.z,s.w.arm,60,10,1.1,3);sfx('boom');P.shake=.4;sbMsg(`💥 ${petT(k).e} <b>${PKR[k][1]}!</b> Der ${s.w.sh} ist zerbrochen. Greif an!`,4);s.tx=0;sbBar()}
-function sbHit(m,dmg){const s=SBF;if(!s||s.m!==m||s.hp<=0)return false;if(s.seal){if(coNow()-CO.msg>2.5){CO.msg=coNow();sbMsg(s.w.boss||!s.w.pet?`🛡️ ${s.w.boss?'Umbra':esc(s.w.n)} ist geschützt! Du brauchst: <b class="big">${klasse()>=2||sbRound()>1?esc(petT(s.seal).sq):esc(petT(s.seal).n)}</b>`:`🛡️ ${s.w.sh}: ${s.w.how} Drück auf den Tier-Knopf 🐾.`,4)}return false}if(s.q||ZR)return false;
+ const les=s.w.boss||!s.w.pet,nm=sbNm(k);sbMsg(les?`🛡️ Nur dieses Tier hilft: <b class="big">${nm}</b>`:`🛡️ <b>${s.w.sh}!</b> ${sbKn(t.e)}`,les?5:3);speak(les?`Diesen Schild bricht nur ein Tier: ${nm}`:`${s.w.sh}! ${s.w.how} Drück auf den leuchtenden Tier-Knopf!`);sbBar()}
+// So heißt das Tier im Kampf: ab Klasse 2 oder der 3. Runde auf Albanisch
+const sbNm=k=>klasse()>=2||sbRound()>1?esc(petT(k).sq):esc(petT(k).n),sbKn=e=>document.body.classList.contains('touch')?`Drück auf ${e}`:`Taste G ${e}`;
+// Treffer auf den Schild: kein Text, nur der Tier-Knopf wackelt und der Schild blitzt
+function sbKick(s){const n=coNow();if(n-(s.kick||-9)<.45)return;s.kick=n;const m=s.m,el=$('petB');burst(m.x,m.y+2,m.z,s.w.arm,12,5,.5,1);if(n-(s.kickS||-9)>1.6){s.kickS=n;sfx('ping')}if(el){el.classList.remove('kick');void el.offsetWidth;el.classList.add('kick')}}
+function sbMsg(h,sec){let el=$('sbmsg');if(!el){el=document.createElement('div');el.id='sbmsg';document.body.appendChild(el)}el.innerHTML=h;el.classList.add('on');document.body.classList.add('sbm');clearTimeout(sbMsg.t);sbMsg.t=setTimeout(()=>{el.classList.remove('on');document.body.classList.remove('sbm')},(sec||3)*1000)}
+function sbPet(k){const s=SBF;if(!s||!s.seal)return;if(Math.hypot(P.x-s.m.x,P.z-s.m.z)>20){toast('🐾 Geh näher heran!');return}if(k!==s.seal){sbMsg(`❌ Falsches Tier! ${document.body.classList.contains('touch')?'Halte den Knopf gedrückt.':'Taste Z: wechseln'}`,3);speak(s.w.boss||!s.w.pet?'Das war das falsche Tier! Lies noch einmal genau.':`${petT(k).n} kann diesen Schild nicht brechen. ${s.w.how}`);return}
+ s.seal=null;s.cd=Math.max(s.cd,2.5);burst(s.m.x,s.m.y+2,s.m.z,s.w.arm,60,10,1.1,3);sfx('boom');P.shake=.4;sbMsg(`💥 <b>${PKR[k][1]}!</b> Schild kaputt!`,2);setTimeout(()=>$('toast').classList.remove('on'),0);s.tx=0;sbBar()}
+function sbHit(m,dmg){const s=SBF;if(!s||s.m!==m||s.hp<=0)return false;if(s.seal){sbKick(s);return false}if(s.q||ZR)return false;
  s.mine=1;m.hurt=.35;sfx('hit');burst(m.x,m.y+2,m.z,s.w.c,8,4,.5,3);sbSet(s.hp-dmg/(1+.25*(s.n-1))/m.max);if(SBF)SBF.tx=Math.min(SBF.tx,.15);return true}
 {const _am=attackMob;attackMob=function(m,dmg,dx,dz,o){return m&&m.kind==='waechter'?sbHit(m,dmg):_am(m,dmg,dx,dz,o)}}
 function sbSet(f){const s=SBF;if(!s||s.hp<=0)return;const b=s.hp;f=Math.max(0,f);const g=s.gates[0];if(g!==undefined&&f<=g&&b>g){f=g;s.gates.shift();s.hp=f;s.m.hp=f*s.m.max;s.gNow=g;sbAsk();return}
@@ -6074,7 +6078,7 @@ function sbSet(f){const s=SBF;if(!s||s.hp<=0)return;const b=s.hp;f=Math.max(0,f)
 function sbAsk(){const s=SBF;s.q=1;const t0=coNow(),go=()=>{if(SBF!==s)return;if(!P.alive)return;if(dlgOpen||learnOpen||ui||chatOpen||CINE){if(coNow()-t0<40)setTimeout(go,300);else s.q=0;return}
   const sec=sbSec(s.i);zrOpen({sb:1,title:`${esc(s.w.n)}: Zeit-Schild`,e:s.w.e,sub:`Schaffe <b>${s.part}</b> Aufgaben, bevor die Zeit um ist!`,n:s.part,sec,fach:s.w.fach,cb:ok=>{if(SBF!==s)return;s.q=0;s.cd=Math.max(s.cd,2.2);s.done+=ok?s.part:0;
    if(ok){toast('💥 Zeit-Schild zerbrochen! Greif an!');burst(s.m.x,s.m.y+2,s.m.z,0x7fe8ff,50,9,1,2);if(s.gates.length===1&&s.sealN>0||(s.w.boss&&s.sealN>0))setTimeout(()=>{if(SBF===s)sbSeal()},2600)}
-   else{s.gates.unshift(s.gNow);s.hp=Math.min(1,s.gNow+.13);s.m.hp=s.hp*s.m.max;sbMsg(`⏰ Die Zeit war um! ${esc(s.w.n)} ${s.w.masch?'hat sich repariert':'hat sich geheilt'}. Das nächste Mal schaffst du es!`,5)}sbBar()}})};setTimeout(go,350)}
+   else{s.gates.unshift(s.gNow);s.hp=Math.min(1,s.gNow+.13);s.m.hp=s.hp*s.m.max;sbMsg(`⏰ Zeit um! ${esc(s.w.n)} ${s.w.masch?'ist repariert':'hat sich geheilt'}.`,3)}sbBar()}})};setTimeout(go,350)}
 function sbAI(m,dt){const s=SBF;if(m.idle)return sbIdleAI(m,dt);if(!s||s.m!==m){removeMob(m);return true}const u=m.g.userData,w=s.w,T=srvNow()/1000,frz=m.frz>0,a=T*(w.boss?.32:.42)+s.i,r=3.5+Math.sin(T*.6+s.i)*3.2,c=s.c;m.hurt=Math.max(0,(m.hurt||0)-dt);s.t+=dt;
  const q=s.q||ZR,hy=(w.fly||(w.boss&&s.hp<.5)?3.6:.15)+Math.sin(T*2)*.25,tx=c.x+Math.cos(a)*r,tz=c.z+Math.sin(a)*r,k=Math.min(1,dt*(s.dash>0?9:2.4));if(s.dash>0){s.dash-=dt;m.x+=(s.dx-m.x)*k;m.z+=(s.dz-m.z)*k}else if(!q){m.x+=(tx-m.x)*k;m.z+=(tz-m.z)*k}m.y+=(c.y+hy-m.y)*Math.min(1,dt*3);
  const near=P.alive&&!coBusy()&&Math.hypot(P.x-c.x,P.z-c.z)<46,px=near?P.x:c.x,pz=near?P.z:c.z+8;m.yaw=Math.atan2(px-m.x,pz-m.z);m.g.rotation.y+=Math.atan2(Math.sin(m.yaw-m.g.rotation.y),Math.cos(m.yaw-m.g.rotation.y))*Math.min(1,dt*6);
@@ -6127,7 +6131,7 @@ function sbIn(from,d){if(d.w!==SEED||(d.d|0)!==DIM||loading||!P.alive||!Number.i
  const s=SBF;if(s.i!==d.i||Math.hypot(s.c.x-c[0],s.c.z-c[2])>30)return;s.fr.set(from,coNow());const f=clamp(+d.h||0,0,1);if(d.x&&f<=0){if(!s.help&&(s.q||ZR||s.gates.length)){return}s.gates=[];s.q=0;s.seal=null;if(ZR&&ZR.sb)zrAbort();sbSet(0);return}if(f<s.hp-.004&&!s.q&&!ZR&&!s.seal)sbSet(f)}
 function zrAbort(){const Z=ZR;if(!Z)return;clearInterval(Z.iv);ZR=null;$('zr').classList.add('hide');dlgOpen=false}
 {const _wr=wireRoom;wireRoom=function(r,label){_wr(r,label);r.on('wb',m=>{if(m.sameTab||!m.data)return;try{sbIn(m.peer,m.data)}catch(e){blog('err','Schattenbund: '+e.message)}})}}
-function sbBar(){let el=$('sbbar');if(!el){el=document.createElement('div');el.id='sbbar';el.innerHTML='<b></b><span><i></i></span>';document.body.appendChild(el)}const s=SBF;if(!s){if(el.style.display!=='none')el.style.display='none';return}el.style.display='';const t=`${s.w.e} ${s.w.n}${s.n>1?' · 👫 '+s.n:''}${s.seal?' · 🛡️ '+s.w.sh:s.q?' · ⏱️ Zeit-Schild':''} · 📚 ${s.done}/${s.part*3}`,b=el.firstChild;if(b.textContent!==t)b.textContent=t;el.querySelector('i').style.width=s.hp*100+'%'}
+function sbBar(){let el=$('sbbar');if(!el){el=document.createElement('div');el.id='sbbar';el.innerHTML='<b></b><span><i></i></span>';document.body.appendChild(el)}const s=SBF;if(!s){if(el.style.display!=='none')el.style.display='none';return}el.style.display='';const t=`${s.w.e} ${s.w.n}${s.n>1?' · 👫 '+s.n:''}${s.seal?' · 🛡️ '+(s.w.boss||!s.w.pet?sbNm(s.seal):s.w.sh):s.q?' · ⏱️ Zeit-Schild':''} · 📚 ${s.done}/${s.part*3}`,b=el.firstChild;if(b.textContent!==t)b.textContent=t;el.querySelector('i').style.width=s.hp*100+'%'}
 {const _ce=clearEntities;clearEntities=function(){if(SBF)sbStop();sbIdleClear();_ce()}}
 
 // Radar und Brief: wo sind die Lager?
@@ -7131,7 +7135,12 @@ body.cine #atkB,body.cine #petB{display:none!important}
 #sbbar{position:fixed;left:50%;transform:translateX(-50%);top:max(46px,calc(env(safe-area-inset-top) + 40px));width:min(460px,72vw);text-align:center;font-weight:800;font-size:14px;text-shadow:0 1px 2px #000;pointer-events:none;z-index:3;color:#fff}
 #sbbar span{display:block;height:13px;border-radius:7px;background:rgba(0,0,0,.55);border:2px solid #000;overflow:hidden;margin-top:3px}#sbbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#7a2aff,#ff3a8a)}body.touch #sbbar{top:calc(max(8px,env(safe-area-inset-top)) + 48px);width:min(460px,42vw);white-space:nowrap}body.cine #sbbar,body.cine #sbmsg{display:none!important}
 #warp{position:fixed;inset:0;z-index:8;pointer-events:none;display:grid;place-items:center;opacity:0;transition:opacity .35s}#warp canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;background:#04061a}#warp b{position:relative;font:400 min(34vh,160px)/1 "Russo One",sans-serif;color:#fff;text-shadow:0 6px 0 #1a2a6a,0 0 30px #7fe8ff}#warp.on{opacity:1}#warp.ship.go canvas{opacity:1}#warp.go:not(.ship){background:radial-gradient(circle,#fff6d0,#b08aff 45%,#1a1040);}
-#sbmsg{position:fixed;left:50%;top:27%;transform:translateX(-50%);max-width:min(86vw,520px);padding:10px 18px;border-radius:14px;background:rgba(40,14,70,.9);border:2px solid #c08aff;color:#fff;font:700 18px/1.35 Schulschrift,Nunito,sans-serif;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;z-index:3}#sbmsg.on{opacity:1}#sbmsg .big{font-size:1.5em;color:#ffe08a}
+#sbmsg{position:fixed;left:50%;top:calc(max(46px,calc(env(safe-area-inset-top) + 40px)) + 44px);transform:translateX(-50%);max-width:min(72vw,460px);padding:3px 12px;border-radius:12px;background:rgba(40,14,70,.78);border:1px solid #c08aff;color:#fff;font:700 15px/1.35 Schulschrift,Nunito,sans-serif;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;z-index:3}#sbmsg.on{opacity:1}#sbmsg .big{font-size:1.25em;color:#ffe08a}
+body.touch #sbmsg{top:calc(max(8px,env(safe-area-inset-top)) + 48px + 42px);max-width:44vw}body.aron #sbmsg{top:30%;max-width:min(86vw,520px);padding:8px 16px;font-size:18px}
+body.sgon #toast{top:calc(max(46px,calc(env(safe-area-inset-top) + 40px)) + 44px);padding:4px 12px;font-size:13px;max-width:min(72vw,460px)}body.touch.sgon #toast{top:calc(max(8px,env(safe-area-inset-top)) + 48px + 42px);max-width:44vw}body.sgon.sbm #toast{margin-top:36px}body.sgon #radar{display:none!important}
+body.touch.sgon #info{max-width:calc(28vw - 6px - max(8px,env(safe-area-inset-left)))}
+#petB.glow{animation:pglow .9s ease-in-out infinite alternate;border-color:#fff}#petB.glow::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:4px solid #ffe08a;animation:pring 1.1s ease-out infinite;pointer-events:none}#petB.kick>span{display:inline-block;animation:pkick .4s}
+@keyframes pglow{from{box-shadow:0 0 8px 2px #ffd23a;transform:scale(1)}to{box-shadow:0 0 26px 10px #ffe98a;transform:scale(1.14)}}@keyframes pring{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(1.7)}}@keyframes pkick{25%{transform:rotate(-22deg) scale(1.3)}75%{transform:rotate(22deg) scale(1.3)}}
 #bname{position:fixed;left:50%;top:calc(50% + 20px);transform:translateX(-50%);padding:2px 10px;border-radius:9px;background:rgba(10,16,30,.6);font:700 17px Schulschrift,Nunito,sans-serif;color:#fff;pointer-events:none;opacity:0;transition:opacity .15s;white-space:nowrap}#bname.on{opacity:1}body.cine #bname{display:none}
 </style>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});</script>
